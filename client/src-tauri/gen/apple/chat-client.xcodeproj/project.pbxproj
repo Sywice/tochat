@@ -208,6 +208,20 @@
 			path = p2p;
 			sourceTree = "<group>";
 		};
+		"TEMP_2F353B87-3C84-4A53-8324-217974DBF1C3" /* x86_64 */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = x86_64;
+			sourceTree = "<group>";
+		};
+		"TEMP_93AD1AEF-E694-44A4-828C-1694B66E9EC1" /* arm64 */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = arm64;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
