@@ -5,8 +5,9 @@ use crate::sound::play_notification_chirp;
 use crate::state::AppState;
 use serde_json::json;
 use std::sync::Arc;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 use std::time::Duration;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 use tauri::UserAttentionType;
 use tauri::{Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
@@ -318,10 +319,10 @@ pub fn is_window_focused(app: &tauri::AppHandle) -> bool {
     window.is_focused().unwrap_or(false)
 }
 
-fn request_attention(state: &Arc<AppState>) {
-    #[cfg(not(target_os = "android"))]
+fn request_attention(_state: &Arc<AppState>) {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
-        let app = state.app.clone();
+        let app = _state.app.clone();
         tokio::spawn(async move {
             for _ in 0..30 {
                 if app.get_webview_window("main").is_none() {
