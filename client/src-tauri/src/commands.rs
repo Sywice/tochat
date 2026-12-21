@@ -29,22 +29,43 @@ const MAX_FILE_SESSIONS: usize = 4;
 // ---------- auth ----------
 
 #[tauri::command]
-pub async fn register(base_url: String, username: String, password: String) -> Result<(), String> {
+pub async fn register(
+    base_url: String,
+    username: String,
+    password: String,
+    note: Option<String>,
+) -> Result<String, String> {
     let url = format!("{}/register", base_url.trim().trim_end_matches('/'));
     let client = crate::tls::registration_client(crate::tls::client_config())
         .map_err(|e| format!("network setup error: {e}"))?;
     let resp = client
         .post(&url)
-        .json(&json!({ "username": username, "password": password }))
+        .json(&json!({
+            "username": username,
+            "password": password,
+            "note": note.unwrap_or_default(),
+        }))
         .send()
         .await
         .map_err(|e| format!("network error: {e}"))?;
-    if resp.status().is_success() {
-        Ok(())
+    let status = resp.status();
+    let body: serde_json::Value = resp.json().await.unwrap_or_default();
+    if status.is_success() {
+        if status.as_u16() == 202 {
+            Ok(body
+                .get("message")
+                .and_then(|value| value.as_str())
+                .unwrap_or("Registration request sent. Wait for an administrator to approve it.")
+                .to_string())
+        } else {
+            Ok("Registered. You can sign in now.".to_string())
+        }
     } else {
-        let status = resp.status();
-        let text = resp.text().await.unwrap_or_default();
-        Err(format!("register failed ({status}): {text}"))
+        let message = body
+            .get("message")
+            .and_then(|value| value.as_str())
+            .unwrap_or("registration failed");
+        Err(format!("register failed ({status}): {message}"))
     }
 }
 

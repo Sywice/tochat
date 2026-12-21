@@ -109,14 +109,14 @@ struct Authenticated {
 }
 
 enum ConnectError {
-    Rejected,
+    Rejected(String),
     Unavailable(String),
 }
 
 impl ConnectError {
     fn message(self) -> String {
         match self {
-            Self::Rejected => "The server rejected the login".into(),
+            Self::Rejected(message) => message,
             Self::Unavailable(message) => message,
         }
     }
@@ -266,7 +266,17 @@ async fn authenticate(credentials: &Credentials) -> Result<Authenticated, Connec
                     StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN
                 ) =>
             {
-                ConnectError::Rejected
+                let message = response
+                    .body()
+                    .as_deref()
+                    .and_then(|body| serde_json::from_slice::<serde_json::Value>(body).ok())
+                    .and_then(|body| {
+                        body.get("message")
+                            .and_then(|value| value.as_str())
+                            .map(str::to_owned)
+                    })
+                    .unwrap_or_else(|| "The server rejected the login".into());
+                ConnectError::Rejected(message)
             }
             other => ConnectError::Unavailable(format!("ws connect failed: {other}")),
         })?;

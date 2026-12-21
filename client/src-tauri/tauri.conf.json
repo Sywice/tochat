@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "chat",
+  "productName": "ToChat",
   "version": "0.1.0",
   "identifier": "com.nedoslop.tochat",
   "build": { "frontendDist": "../src" },
@@ -8,7 +8,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Chat",
+        "title": "ToChat",
         "width": 900,
         "height": 650,
         "minWidth": 320,
@@ -19,6 +19,14 @@
     "security": { "csp": null }
   },
   "bundle": {
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "infoPlist": "Info.plist"
+    },
+    "iOS": {
+      "minimumSystemVersion": "15.0",
+      "infoPlist": "Info.ios.plist"
+    },
     "android": {
       "minSdkVersion": 26
     }

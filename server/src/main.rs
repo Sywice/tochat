@@ -1,3 +1,4 @@
+mod admin;
 mod auth;
 mod db;
 mod protocol;
@@ -59,6 +60,10 @@ struct Args {
     /// Path to the coturn shared secret. Requires a loopback listener behind a TLS proxy.
     #[arg(long, env = "CHAT_TURN_SECRET_FILE", requires = "turn_server")]
     turn_secret_file: Option<std::path::PathBuf>,
+
+    /// Token required by /admin registration approval endpoints.
+    #[arg(long, env = "CHAT_ADMIN_TOKEN", hide_env_values = true)]
+    admin_token: Option<String>,
 }
 
 #[tokio::main]
@@ -102,11 +107,17 @@ async fn main() {
         stun_server: args.stun_server,
         turn_endpoint,
         turn_issuer,
+        admin_token: args.admin_token.map(Arc::from),
     };
 
     let app = Router::new()
         .route("/register", post(auth::register))
         .route("/login", get(ws::ws_handler))
+        .route("/admin", get(admin::page))
+        .route("/admin/registrations", get(admin::list))
+        .route("/admin/registrations/reject-all", post(admin::reject_all))
+        .route("/admin/registrations/{id}/approve", post(admin::approve))
+        .route("/admin/registrations/{id}/reject", post(admin::reject))
         .with_state(state);
 
     // If the host is a literal IP, build a SocketAddr so IPv6 hosts get

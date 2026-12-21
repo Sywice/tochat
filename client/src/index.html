@@ -44,7 +44,7 @@
                             ></path>
                         </svg>
                     </div>
-                    <h1>Chat</h1>
+                    <h1>ToChat</h1>
                     <p class="brand-sub">Private peer-to-peer messaging</p>
                 </div>
                 <div class="field">
@@ -61,42 +61,97 @@
                         autocapitalize="off"
                     />
                 </div>
-                <div class="field">
-                    <label for="user">Username</label>
-                    <input
-                        id="user"
-                        type="text"
-                        placeholder="your username"
-                        name="chat-username-nofill"
-                        spellcheck="false"
-                        autocomplete="off"
-                        autocorrect="off"
-                        autocapitalize="off"
-                    />
+                <div id="login-credentials">
+                    <div class="field">
+                        <label for="user">Username</label>
+                        <input
+                            id="user"
+                            type="text"
+                            placeholder="your username"
+                            name="chat-username-nofill"
+                            spellcheck="false"
+                            autocomplete="off"
+                            autocorrect="off"
+                            autocapitalize="off"
+                        />
+                    </div>
+                    <div class="field">
+                        <label for="pass">Password</label>
+                        <input
+                            id="pass"
+                            type="password"
+                            placeholder="••••••••"
+                            name="chat-password-nofill"
+                            spellcheck="false"
+                            autocomplete="new-password"
+                            autocorrect="off"
+                            autocapitalize="off"
+                        />
+                    </div>
                 </div>
-                <div class="field">
-                    <label for="pass">Password</label>
-                    <input
-                        id="pass"
-                        type="password"
-                        placeholder="••••••••"
-                        name="chat-password-nofill"
-                        spellcheck="false"
-                        autocomplete="new-password"
-                        autocorrect="off"
-                        autocapitalize="off"
-                    />
-                </div>
-                <div class="login-actions">
+                <div class="login-actions" id="login-actions">
                     <button id="login-btn" class="btn btn-primary btn-lg">
                         Sign in
                     </button>
                     <button id="register-btn" class="btn btn-ghost btn-lg">
-                        Register
+                        Request access
                     </button>
                 </div>
+                <div id="register-panel" hidden>
+                    <div class="field">
+                        <label for="reg-user">Username</label>
+                        <input
+                            id="reg-user"
+                            type="text"
+                            placeholder="your username"
+                            maxlength="64"
+                            spellcheck="false"
+                            autocomplete="off"
+                            autocorrect="off"
+                            autocapitalize="off"
+                        />
+                    </div>
+                    <div class="field">
+                        <label for="reg-pass">Password</label>
+                        <input
+                            id="reg-pass"
+                            type="password"
+                            placeholder="••••••••"
+                            autocomplete="new-password"
+                        />
+                    </div>
+                    <div class="field">
+                        <label for="reg-pass2">Confirm password</label>
+                        <input
+                            id="reg-pass2"
+                            type="password"
+                            placeholder="••••••••"
+                            autocomplete="new-password"
+                        />
+                    </div>
+                    <div class="field">
+                        <label for="reg-note">Note for the administrator (optional)</label>
+                        <textarea
+                            id="reg-note"
+                            rows="3"
+                            maxlength="500"
+                            placeholder="How can we identify you?"
+                        ></textarea>
+                    </div>
+                    <div class="login-actions">
+                        <button id="reg-submit" class="btn btn-primary btn-lg">
+                            Send request
+                        </button>
+                        <button id="reg-cancel" class="btn btn-ghost btn-lg">
+                            Cancel
+                        </button>
+                    </div>
+                    <p class="hint center">
+                        An administrator must approve the account before you can sign in.
+                    </p>
+                </div>
                 <p class="hint center">
-                    New here? Register first, then sign in.
+                    New here? Request access, then wait for approval.
                 </p>
             </div>
         </div>

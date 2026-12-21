@@ -4,6 +4,8 @@ import { toast } from "./utils.js";
 import { showPrompt } from "./dialog.js";
 import {
   register,
+  showRegisterForm,
+  hideRegisterForm,
   login,
   send,
   retryTextMessage,
@@ -341,7 +343,9 @@ async function init() {
   await configureBuildUi();
   installShortcutGuard();
 
-  document.getElementById("register-btn").onclick = register;
+  document.getElementById("register-btn").onclick = showRegisterForm;
+  document.getElementById("reg-submit").onclick = register;
+  document.getElementById("reg-cancel").onclick = hideRegisterForm;
   document.getElementById("login-btn").onclick = login;
   document.getElementById("send-btn").onclick = send;
   document.getElementById("notes-btn").onclick = openNotes;

@@ -27,6 +27,27 @@ The client Server URL is `https://YOUR_VPS_IPV4`. Check services with
 `systemctl is-active tochat nginx tochat-turn`; inspect logs with
 `journalctl -fu tochat` or `journalctl -fu tochat-turn`.
 
+## Approve registrations
+
+New accounts are created only as registration requests. They cannot sign in
+until an administrator approves them. Set an admin token in the server
+environment:
+
+```sh
+CHAT_ADMIN_TOKEN=replace-with-a-long-random-token
+```
+
+The installer stores it in `/etc/tochat/admin.env`. Open
+`https://YOUR_VPS_IPV4/admin`, enter the token, and approve or reject pending
+requests. The same token can be sent as the `X-ToChat-Admin` header to
+`GET /admin/registrations`, `POST /admin/registrations/{id}/approve`,
+`POST /admin/registrations/{id}/reject`, and
+`POST /admin/registrations/reject-all`.
+
+Without `CHAT_ADMIN_TOKEN`, approval endpoints are disabled and no new account
+can become active. Pending requests expire after seven days and the queue is
+capped, so an unauthenticated visitor cannot grow the database indefinitely.
+
 ## Configure clients
 
 Download available packages from [GitHub Releases](https://github.com/nedoslop/tochat/releases). The current release workflow builds Windows x64 and Android clients plus Linux and Windows server binaries; it does not build a macOS app.
