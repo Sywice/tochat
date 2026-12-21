@@ -63,6 +63,13 @@ pub async fn ws_handler(
         return reject("invalid Authorization header");
     };
     let Some((user_id, hash, last_seen)) = state.db.get_user(username).await else {
+        if state.db.pending_registration(username).await {
+            return reject_with(
+                StatusCode::FORBIDDEN,
+                "pending_approval",
+                "account is waiting for administrator approval",
+            );
+        }
         return reject("invalid credentials");
     };
     if hash != hash_password(password) {
@@ -112,11 +119,11 @@ pub async fn ws_handler(
 }
 
 fn reject(msg: &str) -> axum::response::Response {
-    (
-        StatusCode::UNAUTHORIZED,
-        Json(json!({ "error": "unauthorized", "message": msg })),
-    )
-        .into_response()
+    reject_with(StatusCode::UNAUTHORIZED, "unauthorized", msg)
+}
+
+fn reject_with(status: StatusCode, error: &str, msg: &str) -> axum::response::Response {
+    (status, Json(json!({ "error": error, "message": msg }))).into_response()
 }
 
 async fn resolve_peers(state: &AppState, ids: &[i64]) -> Vec<PeerInfo> {
@@ -930,6 +937,7 @@ mod offline_payload_tests {
             stun_server: None::<SocketAddrV4>,
             turn_endpoint: None,
             turn_issuer: None,
+            admin_token: None,
             online: Arc::new(DashMap::new()),
             user_status: Arc::new(DashMap::new()),
             pulls: Arc::new(DashMap::new()),

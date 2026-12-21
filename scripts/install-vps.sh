@@ -39,6 +39,7 @@ ACME_ROOT=/var/www/tochat-acme
 NGINX_SITE=/etc/nginx/sites-available/tochat
 NGINX_LINK=/etc/nginx/sites-enabled/tochat
 TURN_SECRET_FILE=/etc/tochat/turn-secret
+ADMIN_ENV=/etc/tochat/admin.env
 TURN_CONFIG=/etc/tochat/turnserver.conf
 TURN_UNIT=/etc/systemd/system/tochat-turn.service
 TOCHAT_UNIT=/etc/systemd/system/tochat.service
@@ -215,6 +216,15 @@ if [[ -z $TURN_SECRET || $TURN_SECRET =~ [[:space:]] ]]; then
   exit 1
 fi
 
+if [[ ! -s $ADMIN_ENV ]]; then
+  ADMIN_ENV_TMP=$(mktemp /etc/tochat/admin.env.XXXXXX)
+  printf 'CHAT_ADMIN_TOKEN=%s\n' "$(openssl rand -hex 24)" > "$ADMIN_ENV_TMP"
+  chown root:root "$ADMIN_ENV_TMP"
+  chmod 0600 "$ADMIN_ENV_TMP"
+  mv -f "$ADMIN_ENV_TMP" "$ADMIN_ENV"
+  echo "Created a protected admin token in $ADMIN_ENV."
+fi
+
 if [[ -e $TURN_CONFIG ]] && ! grep -q '^# Managed by ToChat VPS installer\.$' "$TURN_CONFIG"; then
   echo "Refusing to overwrite an existing unmanaged coturn config at $TURN_CONFIG." >&2
   exit 1
@@ -321,6 +331,7 @@ Type=exec
 DynamicUser=yes
 StateDirectory=tochat
 LoadCredential=turn-secret:$TURN_SECRET_FILE
+EnvironmentFile=-$ADMIN_ENV
 ExecStart=$BIN --host 127.0.0.1 --port 18080 --db $DB_PATH --stun-server $PUBLIC_IP:$TURN_PORT --turn-server $PUBLIC_IP:$TURN_PORT --turn-relay-min $TURN_RELAY_MIN --turn-relay-max $TURN_RELAY_MAX --turn-secret-file %d/turn-secret
 Restart=always
 RestartSec=5s
@@ -421,6 +432,16 @@ server {
         proxy_read_timeout 90s;
         proxy_send_timeout 90s;
     }
+    location = /admin {
+        proxy_pass http://127.0.0.1:18080;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+    location ^~ /admin/ {
+        proxy_pass http://127.0.0.1:18080;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
     location / { return 404; }
 }
 NGINX
@@ -451,7 +472,7 @@ else
   write_nginx_https
 fi
 SERVICE_STATE_FILE=/usr/local/share/tochat/config.sha256
-SERVICE_STATE=$(sha256sum "$BIN" "$REVISION_FILE" "$TOCHAT_UNIT" "$TURN_UNIT" "$TURN_CONFIG" | sha256sum | awk '{print $1}')
+SERVICE_STATE=$(sha256sum "$BIN" "$REVISION_FILE" "$TOCHAT_UNIT" "$TURN_UNIT" "$TURN_CONFIG" "$ADMIN_ENV" | sha256sum | awk '{print $1}')
 PREVIOUS_SERVICE_STATE=$(cat "$SERVICE_STATE_FILE" 2>/dev/null || true)
 SERVICE_CONFIG_CHANGED=0
 if [[ $SERVICE_STATE != "$PREVIOUS_SERVICE_STATE" ]]; then SERVICE_CONFIG_CHANGED=1; fi
@@ -522,6 +543,7 @@ mv -f "$SERVICE_STATE_FILE.new" "$SERVICE_STATE_FILE"
 
 printf '\nToChat installer completed.\n'
 printf 'Server URL: https://%s\n' "$PUBLIC_IP"
+printf 'Admin approvals: https://%s/admin (token file: %s)\n' "$PUBLIC_IP" "$ADMIN_ENV"
 printf 'ToChat revision: %s\n' "$REVISION"
 printf 'ToChat backend: 127.0.0.1:18080\n'
 printf 'STUN/TURN: %s:%s/udp; relay range %s-%s/udp\n' "$PUBLIC_IP" "$TURN_PORT" "$TURN_RELAY_MIN" "$TURN_RELAY_MAX"

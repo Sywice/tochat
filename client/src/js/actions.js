@@ -25,17 +25,52 @@ import { stopAllAudio, stopAudio } from "./audio.js";
 
 // ---------- auth ----------
 
+export function showRegisterForm() {
+  const panel = document.getElementById("register-panel");
+  const loginUser = document.getElementById("user").value.trim();
+  const regUser = document.getElementById("reg-user");
+  if (!regUser.value) regUser.value = loginUser;
+  document.getElementById("login-credentials").hidden = true;
+  document.getElementById("login-actions").hidden = true;
+  panel.hidden = false;
+  regUser.focus();
+}
+
+export function hideRegisterForm() {
+  document.getElementById("register-panel").hidden = true;
+  document.getElementById("login-credentials").hidden = false;
+  document.getElementById("login-actions").hidden = false;
+  document.getElementById("reg-pass").value = "";
+  document.getElementById("reg-pass2").value = "";
+  document.getElementById("reg-note").value = "";
+}
+
 export async function register() {
   const baseUrl = document.getElementById("base-url").value.trim();
-  const username = document.getElementById("user").value.trim();
-  const password = document.getElementById("pass").value;
+  const username = document.getElementById("reg-user").value.trim();
+  const password = document.getElementById("reg-pass").value;
+  const confirmation = document.getElementById("reg-pass2").value;
+  const note = document.getElementById("reg-note").value.trim();
   if (!baseUrl || !username || !password)
     return toast("Please fill in all fields.");
+  if (password !== confirmation)
+    return toast("Passwords do not match.");
+  const submit = document.getElementById("reg-submit");
+  submit.disabled = true;
   try {
-    await invoke("register", { baseUrl, username, password });
-    toast("Registered. You can sign in now.");
+    const message = await invoke("register", {
+      baseUrl,
+      username,
+      password,
+      note,
+    });
+    document.getElementById("user").value = username;
+    hideRegisterForm();
+    toast(message || "Registration request sent. Wait for an administrator to approve it.");
   } catch (e) {
     toast("Register error: " + e);
+  } finally {
+    submit.disabled = false;
   }
 }
 

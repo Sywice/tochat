@@ -41,6 +41,31 @@ const MAX_OFFLINE_MESSAGES_PER_USER: i64 = 1000;
 const MAX_OFFLINE_BYTES_PER_USER: i64 = 16 * 1024 * 1024;
 const MAX_OFFLINE_BYTES_GLOBAL: i64 = 256 * 1024 * 1024;
 const MAX_OFFLINE_PAYLOAD_BYTES: usize = 64 * 1024;
+const REGISTRATION_TTL_MS: i64 = 7 * 24 * 60 * 60 * 1000;
+const MAX_PENDING_REGISTRATIONS: i64 = 64;
+pub const MAX_REGISTRATION_NOTE_BYTES: usize = 500;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RegistrationOutcome {
+    Created,
+    UsernameTaken,
+    QueueFull,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ApprovalOutcome {
+    Approved(String),
+    NotFound,
+    UsernameTaken,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingRegistration {
+    pub id: i64,
+    pub username: String,
+    pub note: String,
+    pub created_at: i64,
+}
 
 impl Database {
     pub fn open(path: &str) -> rusqlite::Result<Self> {
@@ -94,6 +119,16 @@ impl Database {
             );
             CREATE INDEX IF NOT EXISTS idx_offline_messages_recipient
                 ON offline_messages(to_id, queue_id);
+
+            CREATE TABLE IF NOT EXISTS registration_requests (
+                id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                username      TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                note          TEXT NOT NULL DEFAULT '',
+                created_at    INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_registration_requests_created
+                ON registration_requests(created_at);
             "#,
         )?;
         Ok(Self {
@@ -349,6 +384,7 @@ impl Database {
         .ok()
     }
 
+    #[cfg(test)]
     pub async fn create_user(&self, username: &str, password_hash: &str) -> Option<i64> {
         let conn = self.conn.lock().await;
         let mut stmt = conn
@@ -359,6 +395,151 @@ impl Database {
             .ok()?;
         stmt.query_row(params![username, password_hash], |r| r.get(0))
             .ok()
+    }
+
+    // ---- registration approval ----
+
+    /// Queue a registration request. Approved accounts live in `users`;
+    /// pending requests are kept separately so they never appear as users.
+    pub async fn create_registration(
+        &self,
+        username: &str,
+        password_hash: &str,
+        note: &str,
+        now: i64,
+    ) -> rusqlite::Result<RegistrationOutcome> {
+        let mut conn = self.conn.lock().await;
+        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        tx.execute(
+            "DELETE FROM registration_requests WHERE created_at < ?1",
+            [now.saturating_sub(REGISTRATION_TTL_MS)],
+        )?;
+        let user_exists = tx
+            .query_row(
+                "SELECT 1 FROM users WHERE username = ?1",
+                [username],
+                |_| Ok(()),
+            )
+            .optional()?
+            .is_some();
+        let request_exists = tx
+            .query_row(
+                "SELECT 1 FROM registration_requests WHERE username = ?1",
+                [username],
+                |_| Ok(()),
+            )
+            .optional()?
+            .is_some();
+        if user_exists || request_exists {
+            tx.commit()?;
+            return Ok(RegistrationOutcome::UsernameTaken);
+        }
+        let pending: i64 = tx.query_row("SELECT COUNT(*) FROM registration_requests", [], |r| {
+            r.get(0)
+        })?;
+        if pending >= MAX_PENDING_REGISTRATIONS {
+            tx.commit()?;
+            return Ok(RegistrationOutcome::QueueFull);
+        }
+        tx.execute(
+            "INSERT INTO registration_requests (username, password_hash, note, created_at) \
+             VALUES (?1, ?2, ?3, ?4)",
+            params![username, password_hash, note, now],
+        )?;
+        tx.commit()?;
+        Ok(RegistrationOutcome::Created)
+    }
+
+    pub async fn pending_registration(&self, username: &str) -> bool {
+        let conn = self.conn.lock().await;
+        let now = crate::util::now_ms();
+        let _ = conn.execute(
+            "DELETE FROM registration_requests WHERE created_at < ?1",
+            [now.saturating_sub(REGISTRATION_TTL_MS)],
+        );
+        conn.query_row(
+            "SELECT 1 FROM registration_requests WHERE username = ?1",
+            [username],
+            |_| Ok(()),
+        )
+        .optional()
+        .is_ok_and(|row| row.is_some())
+    }
+
+    pub async fn list_registrations(&self, now: i64) -> Vec<PendingRegistration> {
+        let conn = self.conn.lock().await;
+        let _ = conn.execute(
+            "DELETE FROM registration_requests WHERE created_at < ?1",
+            [now.saturating_sub(REGISTRATION_TTL_MS)],
+        );
+        let Ok(mut statement) = conn.prepare_cached(
+            "SELECT id, username, note, created_at \
+             FROM registration_requests ORDER BY created_at, id",
+        ) else {
+            return Vec::new();
+        };
+        let rows = statement.query_map([], |row| {
+            Ok(PendingRegistration {
+                id: row.get(0)?,
+                username: row.get(1)?,
+                note: row.get(2)?,
+                created_at: row.get(3)?,
+            })
+        });
+        match rows {
+            Ok(rows) => rows.filter_map(|row| row.ok()).collect(),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    /// Move a pending request into `users`. The immediate transaction makes
+    /// approval race-free with another admin request or a duplicate username.
+    pub async fn approve_registration(&self, id: i64) -> rusqlite::Result<ApprovalOutcome> {
+        let mut conn = self.conn.lock().await;
+        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        let pending: Option<(String, String)> = tx
+            .query_row(
+                "SELECT username, password_hash FROM registration_requests WHERE id = ?1",
+                [id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        let Some((username, password_hash)) = pending else {
+            tx.commit()?;
+            return Ok(ApprovalOutcome::NotFound);
+        };
+        let user_exists = tx
+            .query_row(
+                "SELECT 1 FROM users WHERE username = ?1",
+                [&username],
+                |_| Ok(()),
+            )
+            .optional()?
+            .is_some();
+        if user_exists {
+            tx.execute("DELETE FROM registration_requests WHERE id = ?1", [id])?;
+            tx.commit()?;
+            return Ok(ApprovalOutcome::UsernameTaken);
+        }
+        tx.execute(
+            "INSERT INTO users (username, password_hash, last_seen) VALUES (?1, ?2, 0)",
+            params![username, password_hash],
+        )?;
+        tx.execute("DELETE FROM registration_requests WHERE id = ?1", [id])?;
+        tx.commit()?;
+        Ok(ApprovalOutcome::Approved(username))
+    }
+
+    pub async fn reject_registration(&self, id: i64) -> bool {
+        let conn = self.conn.lock().await;
+        conn.execute("DELETE FROM registration_requests WHERE id = ?1", [id])
+            .is_ok_and(|changed| changed != 0)
+    }
+
+    pub async fn reject_all_registrations(&self) -> usize {
+        let conn = self.conn.lock().await;
+        conn.execute("DELETE FROM registration_requests", [])
+            .unwrap_or(0)
     }
 
     pub async fn update_last_seen(&self, user_id: i64, ts: i64) {
@@ -615,5 +796,58 @@ mod offline_queue_tests {
             .await
             .unwrap()
             .is_none());
+    }
+}
+
+#[cfg(test)]
+mod registration_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_registration_is_hidden_until_an_admin_approves_it() {
+        let db = Database::open(":memory:").unwrap();
+        let now = crate::util::now_ms();
+        assert_eq!(
+            db.create_registration("alice", "hash", "please let me in", now)
+                .await
+                .unwrap(),
+            RegistrationOutcome::Created
+        );
+        assert!(db.get_user("alice").await.is_none());
+        assert!(db.pending_registration("alice").await);
+        let pending = db.list_registrations(now + 1).await;
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending[0].username, "alice");
+        assert_eq!(pending[0].note, "please let me in");
+
+        assert_eq!(
+            db.approve_registration(pending[0].id).await.unwrap(),
+            ApprovalOutcome::Approved("alice".into())
+        );
+        assert!(db.get_user("alice").await.is_some());
+        assert!(!db.pending_registration("alice").await);
+        assert!(db.list_registrations(now + 1).await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn duplicate_and_rejected_requests_do_not_create_users() {
+        let db = Database::open(":memory:").unwrap();
+        let now = crate::util::now_ms();
+        assert_eq!(
+            db.create_registration("bob", "hash", "", now)
+                .await
+                .unwrap(),
+            RegistrationOutcome::Created
+        );
+        assert_eq!(
+            db.create_registration("bob", "hash", "", now + 1)
+                .await
+                .unwrap(),
+            RegistrationOutcome::UsernameTaken
+        );
+        let pending = db.list_registrations(now + 1).await;
+        assert!(db.reject_registration(pending[0].id).await);
+        assert!(db.get_user("bob").await.is_none());
+        assert!(!db.pending_registration("bob").await);
     }
 }

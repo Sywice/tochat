@@ -99,3 +99,47 @@
 .login-actions .btn {
     flex: 1;
 }
+
+#login-credentials {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+#login-credentials[hidden],
+#login-actions[hidden] {
+    display: none;
+}
+
+#register-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+#register-panel[hidden] {
+    display: none;
+}
+
+#register-panel .field textarea {
+    width: 100%;
+    min-height: 74px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    resize: vertical;
+    transition:
+        border-color 0.15s,
+        box-shadow 0.15s;
+}
+
+#register-panel .field textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
