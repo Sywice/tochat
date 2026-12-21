@@ -10,7 +10,7 @@ configs:
 settingGroups:
   app:
     base:
-      PRODUCT_NAME: chat
+      PRODUCT_NAME: ToChat
       PRODUCT_BUNDLE_IDENTIFIER: com.nedoslop.tochat
 targetTemplates:
   app:
