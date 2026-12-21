@@ -1,6 +1,6 @@
 # ToChat
 
-Self-hosted chat with direct encrypted connections and a WebSocket relay.
+Self-hosted chat-app with direct encrypted connections and a WebSocket relay.
 The server handles accounts, contacts, and connection setup. Chat history is
 kept on clients.
 
