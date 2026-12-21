@@ -22,44 +22,44 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		011EA28B8E62A26B76E2784F /* turn.rs */ = {isa = PBXFileReference; path = turn.rs; sourceTree = "<group>"; };
-		023A52EB369E111E5F718BF1 /* tls.rs */ = {isa = PBXFileReference; path = tls.rs; sourceTree = "<group>"; };
-		0ECA25D0017521A8FA8CE3C9 /* util.rs */ = {isa = PBXFileReference; path = util.rs; sourceTree = "<group>"; };
+		011EA28B8E62A26B76E2784F /* turn.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = turn.rs; sourceTree = "<group>"; };
+		023A52EB369E111E5F718BF1 /* tls.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = tls.rs; sourceTree = "<group>"; };
+		0ECA25D0017521A8FA8CE3C9 /* util.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = util.rs; sourceTree = "<group>"; };
 		1090897DF7758D9746D8EAA6 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
 		1B1E141596151531BB4ABBA9 /* libapp.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libapp.a; sourceTree = "<group>"; };
 		1B37B8BF258E7072FAAD55DC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		2205EE777FE6A2D778527F12 /* discovery.rs */ = {isa = PBXFileReference; path = discovery.rs; sourceTree = "<group>"; };
+		2205EE777FE6A2D778527F12 /* discovery.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = discovery.rs; sourceTree = "<group>"; };
 		23F2DCB9DD0A48FC2C6EB1BE /* chat-client_iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "chat-client_iOS.entitlements"; sourceTree = "<group>"; };
-		2509348C34D6F9F43547F011 /* secure.rs */ = {isa = PBXFileReference; path = secure.rs; sourceTree = "<group>"; };
-		28A1DE0C14667472C2DB5EBD /* text.rs */ = {isa = PBXFileReference; path = text.rs; sourceTree = "<group>"; };
+		2509348C34D6F9F43547F011 /* secure.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = secure.rs; sourceTree = "<group>"; };
+		28A1DE0C14667472C2DB5EBD /* text.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = text.rs; sourceTree = "<group>"; };
 		2F10BAF04BB0DE19D0DA4ABC /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
-		3187D2AE0FFC99910503AE5F /* attachment.rs */ = {isa = PBXFileReference; path = attachment.rs; sourceTree = "<group>"; };
-		5C18EEAC96B232C1D9674375 /* main.rs */ = {isa = PBXFileReference; path = main.rs; sourceTree = "<group>"; };
-		61EE4B22F950C093B25C0501 /* stream_file.rs */ = {isa = PBXFileReference; path = stream_file.rs; sourceTree = "<group>"; };
-		667602DA8F9D167DF05A96F9 /* state.rs */ = {isa = PBXFileReference; path = state.rs; sourceTree = "<group>"; };
-		6EA20D1DB7C8F3A686A1E293 /* p2p.rs */ = {isa = PBXFileReference; path = p2p.rs; sourceTree = "<group>"; };
-		7565EE823E0CA22A05B0A39B /* stun.rs */ = {isa = PBXFileReference; path = stun.rs; sourceTree = "<group>"; };
+		3187D2AE0FFC99910503AE5F /* attachment.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = attachment.rs; sourceTree = "<group>"; };
+		5C18EEAC96B232C1D9674375 /* main.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = main.rs; sourceTree = "<group>"; };
+		61EE4B22F950C093B25C0501 /* stream_file.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = stream_file.rs; sourceTree = "<group>"; };
+		667602DA8F9D167DF05A96F9 /* state.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = state.rs; sourceTree = "<group>"; };
+		6EA20D1DB7C8F3A686A1E293 /* p2p.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = p2p.rs; sourceTree = "<group>"; };
+		7565EE823E0CA22A05B0A39B /* stun.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = stun.rs; sourceTree = "<group>"; };
 		864427268B4FF0B21C950B33 /* bindings.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bindings.h; sourceTree = "<group>"; };
 		86F1A6CBE61F2C84C81CFA38 /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
-		88567ACD502AB687159DB83D /* lib.rs */ = {isa = PBXFileReference; path = lib.rs; sourceTree = "<group>"; };
+		88567ACD502AB687159DB83D /* lib.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = lib.rs; sourceTree = "<group>"; };
 		966444D46298E3E2A1E4AE83 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
-		AA7B56CD208952A923486F90 /* chat-client_iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "chat-client_iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		AD24A27F485926DA1F548C20 /* sound.rs */ = {isa = PBXFileReference; path = sound.rs; sourceTree = "<group>"; };
+		AA7B56CD208952A923486F90 /* ToChat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ToChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AD24A27F485926DA1F548C20 /* sound.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = sound.rs; sourceTree = "<group>"; };
 		B0C7989C45FE7EEDB5B95470 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		C06ED371A53768D27852738C /* protocol.rs */ = {isa = PBXFileReference; path = protocol.rs; sourceTree = "<group>"; };
-		CAE298CFA0649024B85E08ED /* file_transfer.rs */ = {isa = PBXFileReference; path = file_transfer.rs; sourceTree = "<group>"; };
-		CCC2B0D16CE21B2293285324 /* commands.rs */ = {isa = PBXFileReference; path = commands.rs; sourceTree = "<group>"; };
+		C06ED371A53768D27852738C /* protocol.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = protocol.rs; sourceTree = "<group>"; };
+		CAE298CFA0649024B85E08ED /* file_transfer.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = file_transfer.rs; sourceTree = "<group>"; };
+		CCC2B0D16CE21B2293285324 /* commands.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = commands.rs; sourceTree = "<group>"; };
 		D1E9162B6FC4F6C3AE7C355C /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = assets; sourceTree = SOURCE_ROOT; };
-		D3D74FDA27457D32E82A7AC0 /* audio.rs */ = {isa = PBXFileReference; path = audio.rs; sourceTree = "<group>"; };
+		D3D74FDA27457D32E82A7AC0 /* audio.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = audio.rs; sourceTree = "<group>"; };
 		D42C04247893D78A810604FF /* main.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = main.mm; sourceTree = "<group>"; };
-		DDD014EF978E61D94658C9D9 /* connection.rs */ = {isa = PBXFileReference; path = connection.rs; sourceTree = "<group>"; };
+		DDD014EF978E61D94658C9D9 /* connection.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = connection.rs; sourceTree = "<group>"; };
 		EACA0900C2C29A6F87A5676C /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
 		F33E3FB8D0B09F193A604492 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
-		F3C81D11A7AAA56DDF758956 /* crypto.rs */ = {isa = PBXFileReference; path = crypto.rs; sourceTree = "<group>"; };
-		F62C73F8F0DFAE5BA9679188 /* direct.rs */ = {isa = PBXFileReference; path = direct.rs; sourceTree = "<group>"; };
+		F3C81D11A7AAA56DDF758956 /* crypto.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = crypto.rs; sourceTree = "<group>"; };
+		F62C73F8F0DFAE5BA9679188 /* direct.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = direct.rs; sourceTree = "<group>"; };
 		FB28593443EE43295E40C604 /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
-		FBA74F137EC321F2E2DF1D17 /* db.rs */ = {isa = PBXFileReference; path = db.rs; sourceTree = "<group>"; };
-		FF140E66B114A62E8C666EEE /* ws.rs */ = {isa = PBXFileReference; path = ws.rs; sourceTree = "<group>"; };
+		FBA74F137EC321F2E2DF1D17 /* db.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = db.rs; sourceTree = "<group>"; };
+		FF140E66B114A62E8C666EEE /* ws.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = ws.rs; sourceTree = "<group>"; };
 		FF1C94008550CEEE23BBD443 /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -109,7 +109,7 @@
 		328739165F8B817C5724E5AB /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				AA7B56CD208952A923486F90 /* chat-client_iOS.app */,
+				AA7B56CD208952A923486F90 /* ToChat.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -208,20 +208,6 @@
 			path = p2p;
 			sourceTree = "<group>";
 		};
-		"TEMP_2F353B87-3C84-4A53-8324-217974DBF1C3" /* x86_64 */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = x86_64;
-			sourceTree = "<group>";
-		};
-		"TEMP_93AD1AEF-E694-44A4-828C-1694B66E9EC1" /* arm64 */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = arm64;
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -242,7 +228,7 @@
 			packageProductDependencies = (
 			);
 			productName = "chat-client_iOS";
-			productReference = AA7B56CD208952A923486F90 /* chat-client_iOS.app */;
+			productReference = AA7B56CD208952A923486F90 /* ToChat.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -253,8 +239,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
-				TargetAttributes = {
-				};
 			};
 			buildConfigurationList = 2B1815A9D0237D0C77307B07 /* Build configuration list for PBXProject "chat-client" */;
 			developmentRegion = en;
@@ -308,7 +292,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "cargo tauri ios xcode-script -v --platform \"${PLATFORM_DISPLAY_NAME:?}\" --sdk-root \"${SDKROOT:?}\" --framework-search-paths \"${FRAMEWORK_SEARCH_PATHS:?}\" --header-search-paths \"${HEADER_SEARCH_PATHS:?}\" --gcc-preprocessor-definitions \"${GCC_PREPROCESSOR_DEFINITIONS:-}\" --configuration \"${CONFIGURATION:?}\" ${FORCE_COLOR} ${ARCHS:?}\n";
+			shellScript = "export PATH=\"$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH\"\ncargo tauri ios xcode-script -v --platform \"${PLATFORM_DISPLAY_NAME:?}\" --sdk-root \"${SDKROOT:?}\" --framework-search-paths \"${FRAMEWORK_SEARCH_PATHS:?}\" --header-search-paths \"${HEADER_SEARCH_PATHS:?}\" --gcc-preprocessor-definitions \"${GCC_PREPROCESSOR_DEFINITIONS:-}\" --configuration \"${CONFIGURATION:?}\" ${FORCE_COLOR} ${ARCHS:?}\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -384,12 +368,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
-				ARCHS = (
-					arm64,
-				);
+				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "chat-client_iOS/chat-client_iOS.entitlements";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = KZ4Z296LQ6;
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -401,8 +384,20 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
-				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
+				"LIBRARY_SEARCH_PATHS[arch=arm64]" = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION)",
+					"$(SDKROOT)/usr/lib/swift",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME)",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)",
+				);
+				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION)",
+					"$(SDKROOT)/usr/lib/swift",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME)",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.nedoslop.tochat;
 				PRODUCT_NAME = "ToChat";
 				SDKROOT = iphoneos;
@@ -415,12 +410,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
-				ARCHS = (
-					arm64,
-				);
+				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "chat-client_iOS/chat-client_iOS.entitlements";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = KZ4Z296LQ6;
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -432,8 +426,20 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
-				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
+				"LIBRARY_SEARCH_PATHS[arch=arm64]" = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION)",
+					"$(SDKROOT)/usr/lib/swift",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME)",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)",
+				);
+				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION)",
+					"$(SDKROOT)/usr/lib/swift",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME)",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.nedoslop.tochat;
 				PRODUCT_NAME = "ToChat";
 				SDKROOT = iphoneos;
