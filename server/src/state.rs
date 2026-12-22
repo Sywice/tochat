@@ -1,7 +1,7 @@
 use crate::db::Database;
 use crate::protocol::{ServerMsg, TurnEndpoint, UserStatus};
 use dashmap::DashMap;
-use std::{net::SocketAddrV4, sync::Arc};
+use std::{net::SocketAddrV4, sync::Arc, time::Duration};
 use tokio::sync::mpsc;
 
 /// One active WebSocket session belonging to a logged-in user.
@@ -86,21 +86,35 @@ impl AppState {
         }
     }
 
-    pub fn relay_file_block(&self, user: i64, target: Option<u64>, msg: ServerMsg) {
-        let Some(sessions) = self.online.get(&user) else {
-            return;
+    /// Queue one relay block and wait for the session's stream channel to
+    /// accept it. The old `try_send` silently dropped blocks when the
+    /// receiver's WebSocket writer was slower than the sender, which turned
+    /// one short stall into a whole-file retry. Waiting here applies
+    /// backpressure to the sender without buffering more than the channel
+    /// capacity. A bounded wait prevents a dead peer from wedging the
+    /// sender's reader forever.
+    pub async fn relay_file_block(&self, user: i64, target: Option<u64>, msg: ServerMsg) -> bool {
+        let tx = {
+            let Some(sessions) = self.online.get(&user) else {
+                return false;
+            };
+            sessions
+                .iter()
+                .filter(|s| target.is_none_or(|id| id == s.session_id))
+                .find_map(|session| {
+                    session
+                        .stream_tx
+                        .as_ref()
+                        .filter(|tx| !tx.is_closed())
+                        .cloned()
+                })
         };
-        for session in sessions
-            .iter()
-            .filter(|s| target.is_none_or(|id| id == s.session_id))
-        {
-            if let Some(tx) = &session.stream_tx {
-                if !tx.is_closed() {
-                    let _ = tx.try_send(msg);
-                    return;
-                }
-            }
-        }
+        let Some(tx) = tx else {
+            return false;
+        };
+        tokio::time::timeout(Duration::from_secs(5), tx.send(msg))
+            .await
+            .is_ok_and(|result| result.is_ok())
     }
 
     /// Send `msg` to every session of `user_id`. Returns # of sessions reached.
@@ -219,5 +233,65 @@ impl AppState {
             self.online.remove(&user_id);
         }
         empty
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::Database;
+    use crate::protocol::UserStatus;
+    use std::sync::Arc;
+
+    fn state() -> AppState {
+        AppState {
+            db: Database::open(":memory:").unwrap(),
+            stun_server: None,
+            turn_endpoint: None,
+            turn_issuer: None,
+            admin_token: None,
+            online: Arc::new(DashMap::new()),
+            user_status: Arc::new(DashMap::new()),
+            pulls: Arc::new(DashMap::new()),
+        }
+    }
+
+    #[tokio::test]
+    async fn relay_file_block_waits_for_and_delivers_to_the_stream_channel() {
+        let state = state();
+        let (stream_tx, mut stream_rx) = mpsc::channel(1);
+        let (session_tx, _session_rx) = mpsc::unbounded_channel();
+        state.online.insert(
+            7,
+            vec![OnlineSession {
+                tx: session_tx,
+                session_id: 11,
+                status: UserStatus::Online,
+                p2p_version: Some(1),
+                turn_ready: false,
+                offline_queue: false,
+                stream_tx: Some(stream_tx),
+            }],
+        );
+        let message = ServerMsg::FileStream {
+            from: 8,
+            from_session: 12,
+            packet: "block".into(),
+        };
+        assert!(state.relay_file_block(7, Some(11), message).await);
+        assert!(stream_rx.recv().await.is_some());
+        assert!(
+            !state
+                .relay_file_block(
+                    99,
+                    None,
+                    ServerMsg::FileStream {
+                        from: 8,
+                        from_session: 12,
+                        packet: "missing".into(),
+                    }
+                )
+                .await
+        );
     }
 }
