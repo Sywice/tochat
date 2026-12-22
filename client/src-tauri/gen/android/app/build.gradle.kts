@@ -5,7 +5,13 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("rust")
-    id("com.google.gms.google-services")
+}
+
+// Firebase push is optional: the app builds and runs without
+// google-services.json, and the Google Services plugin is only applied when
+// the config is present (locally or supplied by CI).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 val tauriProperties = Properties().apply {

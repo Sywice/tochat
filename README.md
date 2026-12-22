@@ -108,7 +108,9 @@ optional and the server stays fully functional without it.
 1. Create a Firebase project for the Android package `com.nedoslop.tochat` and
    place its `google-services.json` in
    `client/src-tauri/gen/android/app/google-services.json` before building the
-   APK. That file is intentionally not committed.
+   APK. That file is intentionally not committed, so release builds read it
+   from the `GOOGLE_SERVICES_JSON` repository secret. Without the file the app
+   still builds and runs, just without push notifications.
 2. Download a service-account JSON with the *Firebase Cloud Messaging API*
    role and copy it to the server as `/etc/tochat/fcm-service-account.json`
    (`chmod 600`). The installer passes it to the server as

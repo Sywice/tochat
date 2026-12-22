@@ -116,4 +116,3 @@ GoogleService-Info.plist
 *.cer
 *-firebase-adminsdk-*.json
 fcm-service-account.json
-!client/src-tauri/gen/android/app/google-services.json

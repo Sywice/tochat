@@ -131,6 +131,16 @@ jobs:
           echo "NDK_HOME=${ANDROID_NDK_LATEST_HOME}"
           ls -la "${ANDROID_HOME}/build-tools"
 
+      - name: Provide google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "GOOGLE_SERVICES_JSON secret is not set; building without Android push."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > client/src-tauri/gen/android/app/google-services.json
+
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: client/src-tauri
