@@ -1136,6 +1136,33 @@
    Adaptive / mobile layout
 ============================================================ */
 @media (max-width: 760px) {
+    /* Mobile home: the chat list is the main screen, not a drawer. */
+    .app-view:not(.has-active-chat):not(.mobile-panel-open) .sidebar {
+        position: relative;
+        inset: auto;
+        transform: none;
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        border-right: 0;
+        box-shadow: none;
+    }
+
+    .app-view:not(.has-active-chat):not(.mobile-panel-open) .main,
+    .app-view:not(.has-active-chat):not(.mobile-panel-open) .hamburger,
+    .app-view:not(.has-active-chat):not(.mobile-panel-open) .sidebar-backdrop {
+        display: none;
+    }
+
+    /* Pending / blocked are full-screen panels on mobile. */
+    .app-view.mobile-panel-open .sidebar {
+        display: none;
+    }
+
+    .app-view.mobile-panel-open .main {
+        display: flex;
+    }
+
     .sidebar {
         position: fixed;
         left: 0;

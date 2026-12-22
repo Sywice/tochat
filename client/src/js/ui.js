@@ -14,10 +14,16 @@ import {
 } from "./utils.js";
 import { buildAudioPlayer } from "./audio.js";
 
+function setMobilePanel(open) {
+  const appView = document.getElementById("app-view");
+  if (appView) appView.classList.toggle("mobile-panel-open", open);
+}
+
 export function showChatView() {
   document.getElementById("chat-view").hidden = false;
   document.getElementById("pending-view").hidden = true;
   document.getElementById("blocked-view").hidden = true;
+  setMobilePanel(false);
   updateComposerVisibility();
 }
 
@@ -25,6 +31,7 @@ export function showPendingView() {
   document.getElementById("chat-view").hidden = true;
   document.getElementById("pending-view").hidden = false;
   document.getElementById("blocked-view").hidden = true;
+  setMobilePanel(true);
   renderPendingList();
 }
 
@@ -32,6 +39,7 @@ export function showBlockedView() {
   document.getElementById("chat-view").hidden = true;
   document.getElementById("pending-view").hidden = true;
   document.getElementById("blocked-view").hidden = false;
+  setMobilePanel(true);
   renderBlockedList();
 }
 
