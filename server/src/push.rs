@@ -25,7 +25,8 @@ use tokio::time::Instant;
 use crate::db::Database;
 
 const VAPID_PRIVATE_SETTING: &str = "webpush_vapid_private";
-const VAPID_SUBJECT: &str = "mailto:admin@tochat.local";
+// Apple rejects some non-routable domains (e.g. ".local") with 403 BadJwtToken.
+const VAPID_SUBJECT: &str = "mailto:admin@example.com";
 const WEB_PUSH_TTL_SECONDS: &str = "3600";
 const WEB_PUSH_RECORD_SIZE: u32 = 4096;
 
