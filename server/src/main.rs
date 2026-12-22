@@ -3,6 +3,7 @@ mod auth;
 mod db;
 mod protocol;
 mod push;
+mod pwa;
 mod state;
 mod turn;
 mod util;
@@ -104,18 +105,23 @@ async fn main() {
         Arc::new(turn::TurnIssuer::from_file(&path).expect("failed to read the TURN shared secret"))
     });
     let db = Database::open(&args.db).expect("failed to open database");
+    let fcm = args
+        .fcm_service_account
+        .and_then(|path| match push::FcmAccount::from_file(&path) {
+            Ok(account) => {
+                eprintln!("FCM push enabled for project {}", account.project_id());
+                Some(account)
+            }
+            Err(error) => {
+                eprintln!("FCM disabled: {error}");
+                None
+            }
+        });
+    let web_push = push::WebPush::load_or_create(&db)
+        .await
+        .expect("failed to load the web push VAPID key");
     let push =
-        args.fcm_service_account
-            .and_then(|path| match push::PushService::from_file(&path) {
-                Ok(service) => {
-                    eprintln!("FCM push enabled for project {}", service.project_id());
-                    Some(Arc::new(service))
-                }
-                Err(error) => {
-                    eprintln!("FCM disabled: {error}");
-                    None
-                }
-            });
+        Arc::new(push::PushService::new(fcm, web_push).expect("failed to build the push service"));
     let state = AppState {
         db,
         online: Arc::new(DashMap::new()),
@@ -125,12 +131,16 @@ async fn main() {
         turn_endpoint,
         turn_issuer,
         admin_token: args.admin_token.map(Arc::from),
-        push,
+        push: Some(push),
     };
 
     let app = Router::new()
         .route("/register", post(auth::register))
         .route("/login", get(ws::ws_handler))
+        .route("/app", get(pwa::redirect))
+        .route("/app/", get(pwa::index))
+        .route("/app/vapid", get(pwa::vapid))
+        .route("/app/{*path}", get(pwa::asset))
         .route("/admin", get(admin::page))
         .route("/admin/registrations", get(admin::list))
         .route("/admin/registrations/reject-all", post(admin::reject_all))

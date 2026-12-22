@@ -473,6 +473,16 @@ server {
         proxy_set_header Host \$host;
         proxy_set_header X-Forwarded-Proto \$scheme;
     }
+    location = /app {
+        proxy_pass http://127.0.0.1:18080;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+    location ^~ /app/ {
+        proxy_pass http://127.0.0.1:18080;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
     location ^~ /admin/ {
         proxy_pass http://127.0.0.1:18080;
         proxy_set_header Host \$host;
