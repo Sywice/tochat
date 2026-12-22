@@ -4,29 +4,43 @@ umask 022
 
 usage() {
   cat <<'USAGE'
-Usage: sudo bash install-vps.sh PUBLIC_IP EMAIL [GIT_REF]
+Usage: sudo bash install-vps.sh [PUBLIC_IP] [EMAIL] [GIT_REF]
 
-Idempotently installs or resumes ToChat on Ubuntu 24.04. It configures
-systemd, Nginx, a short-lived Let's Encrypt IP certificate, coturn STUN/TURN,
-and UFW rules when UFW is already enabled. Existing ToChat database and TURN
-secret are preserved. Default GIT_REF is feature/p2p.
+One-command, idempotent ToChat deployment for Ubuntu 24.04. With no
+arguments it auto-detects the public IPv4, uses the fork's main branch, and
+serves ToChat on HTTPS port 8443 so an existing xray (or other) listener can
+keep TCP 443. It configures systemd, Nginx, a short-lived Let's Encrypt IP
+certificate, coturn STUN/TURN, admin approval, and UFW rules when UFW is
+already active. Existing ToChat database, TURN secret, and admin token are
+preserved.
 
-Open inbound TCP 80/443 and UDP 3479/49300-49331 in the provider firewall.
-The coturn listener on UDP 3479 handles both STUN and TURN.
+Open inbound TCP 80 and 8443 plus UDP 3479/49300-49331 in the provider
+firewall. The coturn listener on UDP 3479 handles both STUN and TURN.
 
-Example:
-  sudo bash install-vps.sh 78.17.209.195 admin@example.com feature/p2p
+Environment overrides:
+  PUBLIC_IP, EMAIL, GIT_REF, REPO_URL
+
+Examples:
+  curl -fsSL https://raw.githubusercontent.com/Sywice/tochat/main/scripts/install-vps.sh | ssh root@SERVER 'bash'
+  sudo GIT_REF=main bash install-vps.sh
 USAGE
 }
 
 if [[ ${1:-} == "-h" || ${1:-} == "--help" ]]; then usage; exit 0; fi
-if [[ $# -lt 2 || $# -gt 3 ]]; then usage >&2; exit 2; fi
+if [[ $# -gt 3 ]]; then usage >&2; exit 2; fi
 if [[ $EUID -ne 0 ]]; then echo "Run this script as root (sudo)." >&2; exit 1; fi
 
-PUBLIC_IP=$1
-EMAIL=$2
-GIT_REF=${3:-feature/p2p}
-REPO_URL=https://github.com/nedoslop/tochat.git
+PUBLIC_IP=${1:-${PUBLIC_IP:-}}
+EMAIL=${2:-${EMAIL:-}}
+GIT_REF=${3:-${GIT_REF:-main}}
+REPO_URL=${REPO_URL:-https://github.com/Sywice/tochat.git}
+HTTPS_PORT=8443
+if [[ -z $PUBLIC_IP ]]; then
+  PUBLIC_IP=$(curl -4 -fsS --max-time 10 https://api.ipify.org || true)
+fi
+if [[ -z $PUBLIC_IP ]]; then
+  PUBLIC_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i=1;i<=NF;i++) if ($i=="src") {print $(i+1); exit}}')
+fi
 INSTALL_ROOT=/opt/tochat
 CHECKOUT="$INSTALL_ROOT/src"
 BIN=/usr/local/bin/tochat-server
@@ -46,10 +60,10 @@ TOCHAT_UNIT=/etc/systemd/system/tochat.service
 INSTALL_LOG=/var/log/tochat-install.log
 
 if ! python3 -c 'import ipaddress,sys; ipaddress.IPv4Address(sys.argv[1])' "$PUBLIC_IP" 2>/dev/null; then
-  echo "PUBLIC_IP must be the VPS public IPv4 address." >&2
+  echo "Could not determine the VPS public IPv4. Set PUBLIC_IP explicitly." >&2
   exit 2
 fi
-if [[ ! $EMAIL =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then
+if [[ -n $EMAIL && ! $EMAIL =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then
   echo "EMAIL does not look valid." >&2
   exit 2
 fi
@@ -408,8 +422,8 @@ server {
     location / { return 404; }
 }
 server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
+    listen $HTTPS_PORT ssl;
+    listen [::]:$HTTPS_PORT ssl;
     server_name $PUBLIC_IP;
     ssl_certificate /etc/letsencrypt/live/tochat-vps/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/tochat-vps/privkey.pem;
@@ -449,19 +463,18 @@ NGINX
 }
 
 ln -sfn "$NGINX_SITE" "$NGINX_LINK"
-rm -f /etc/nginx/sites-enabled/default
 
 # Add rules without enabling/resetting UFW, so the existing SSH policy stays.
 if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: active'; then
   ufw allow 80/tcp
-  ufw allow 443/tcp
+  ufw allow "$HTTPS_PORT/tcp"
   ufw allow "$TURN_PORT/udp"
   ufw allow "$TURN_RELAY_MIN:$TURN_RELAY_MAX/udp"
 fi
 
-if ss -H -ltnp 'sport = :443' 2>/dev/null | grep -v nginx | grep -q .; then
-  echo "TCP 443 is held by a non-Nginx process. Stop/reconfigure that service, then rerun this installer." >&2
-  ss -H -ltnp 'sport = :443' >&2 || true
+if ss -H -ltnp "sport = :$HTTPS_PORT" 2>/dev/null | grep -v nginx | grep -q .; then
+  echo "TCP $HTTPS_PORT is held by a non-Nginx process. Stop/reconfigure it, then rerun this installer." >&2
+  ss -H -ltnp "sport = :$HTTPS_PORT" >&2 || true
   exit 1
 fi
 
@@ -513,9 +526,15 @@ if [[ $LOCAL_CODE != 400 && $LOCAL_CODE != 426 ]]; then
   exit 1
 fi
 
-certbot certonly --non-interactive --agree-tos --email "$EMAIL" \
-  --preferred-profile shortlived --webroot --webroot-path "$ACME_ROOT" \
-  --ip-address "$PUBLIC_IP" --cert-name tochat-vps --keep-until-expiring
+CERTBOT_ARGS=(certonly --non-interactive --agree-tos --preferred-profile shortlived \
+  --webroot --webroot-path "$ACME_ROOT" --ip-address "$PUBLIC_IP" \
+  --cert-name tochat-vps --keep-until-expiring)
+if [[ -n $EMAIL ]]; then
+  CERTBOT_ARGS+=(--email "$EMAIL")
+else
+  CERTBOT_ARGS+=(--register-unsafely-without-email)
+fi
+certbot "${CERTBOT_ARGS[@]}"
 
 write_nginx_https
 nginx -t
@@ -523,7 +542,7 @@ systemctl reload nginx
 systemctl enable --now snap.certbot.renew.timer
 
 HTTP_CODE=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
-  --max-time 15 "https://$PUBLIC_IP/login")
+  --max-time 15 "https://$PUBLIC_IP:$HTTPS_PORT/login")
 if [[ $HTTP_CODE != 400 && $HTTP_CODE != 426 ]]; then
   echo "HTTPS /login check expected HTTP 400/426 without WebSocket upgrade; received $HTTP_CODE." >&2
   exit 1
@@ -542,11 +561,11 @@ chmod 0644 "$SERVICE_STATE_FILE.new"
 mv -f "$SERVICE_STATE_FILE.new" "$SERVICE_STATE_FILE"
 
 printf '\nToChat installer completed.\n'
-printf 'Server URL: https://%s\n' "$PUBLIC_IP"
-printf 'Admin approvals: https://%s/admin (token file: %s)\n' "$PUBLIC_IP" "$ADMIN_ENV"
+printf 'Server URL: https://%s:%s\n' "$PUBLIC_IP" "$HTTPS_PORT"
+printf 'Admin approvals: https://%s:%s/admin (token file: %s)\n' "$PUBLIC_IP" "$HTTPS_PORT" "$ADMIN_ENV"
 printf 'ToChat revision: %s\n' "$REVISION"
 printf 'ToChat backend: 127.0.0.1:18080\n'
 printf 'STUN/TURN: %s:%s/udp; relay range %s-%s/udp\n' "$PUBLIC_IP" "$TURN_PORT" "$TURN_RELAY_MIN" "$TURN_RELAY_MAX"
 printf 'HTTPS /login check: HTTP %s (expected without WebSocket upgrade).\n' "$HTTP_CODE"
-printf 'Open inbound TCP 80/443 and UDP %s, %s-%s in the provider firewall.\n' "$TURN_PORT" "$TURN_RELAY_MIN" "$TURN_RELAY_MAX"
+printf 'Open inbound TCP 80/%s and UDP %s, %s-%s in the provider firewall.\n' "$HTTPS_PORT" "$TURN_PORT" "$TURN_RELAY_MIN" "$TURN_RELAY_MAX"
 printf 'Installer log: %s\n' "$INSTALL_LOG"
