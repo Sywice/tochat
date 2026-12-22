@@ -3,10 +3,12 @@
 ============================================================ */
 .view {
     height: 100vh;
+    height: 100dvh;
 }
 .app-view {
     display: flex;
     height: 100vh;
+    height: 100dvh;
     position: relative;
 }
 
@@ -20,7 +22,7 @@
     border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    height: 100%;
     min-height: 0;
 }
 
@@ -915,13 +917,15 @@
 
 .composer textarea {
     flex: 1;
-    padding: 10px 16px;
+    padding: 9px 16px;
     border-radius: 20px;
     resize: none;
     max-height: 180px;
     font-family: inherit;
     font-size: 14px;
-    line-height: 1.4;
+    line-height: 20px;
+    -webkit-appearance: none;
+    appearance: none;
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
@@ -1345,15 +1349,15 @@
     }
 
     .sidebar-head {
-        padding-top: max(12px, env(safe-area-inset-top));
+        padding-top: calc(env(safe-area-inset-top) + 12px);
     }
 
     .composer {
-        padding-bottom: max(12px, env(safe-area-inset-bottom));
+        padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
     }
 
     .chat-header {
-        padding-top: max(10px, env(safe-area-inset-top));
+        padding-top: calc(env(safe-area-inset-top) + 10px);
     }
 
     .btn-icon {
