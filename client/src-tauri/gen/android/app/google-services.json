@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "447327304572",
+    "project_id": "tochat-57c80",
+    "storage_bucket": "tochat-57c80.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:447327304572:android:0977ba9bb20745d2f3c2f9",
+        "android_client_info": {
+          "package_name": "com.nedoslop.tochat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWk1udQXipUYKKtXaOsVm4AR8UoPnDSXg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
