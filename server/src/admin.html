@@ -131,8 +131,10 @@
         status.className = 'status' + (kind ? ' ' + kind : '');
     }
 
+    let adminToken = '';
+
     function token() {
-        return sessionStorage.getItem('tochatAdminToken') || '';
+        return adminToken;
     }
 
     async function api(path, options = {}) {
@@ -186,8 +188,16 @@
         }
     }
 
+    function clearRequests() {
+        rows.replaceChildren();
+        toolbar.hidden = true;
+        table.hidden = true;
+        empty.hidden = true;
+    }
+
     async function load() {
         if (!token()) {
+            clearRequests();
             setStatus('Enter the admin token to load requests.', 'error');
             return;
         }
@@ -196,6 +206,8 @@
             render(data.registrations || []);
             setStatus('Loaded.', 'ok');
         } catch (error) {
+            adminToken = '';
+            clearRequests();
             setStatus(String(error.message || error), 'error');
         }
     }
@@ -216,8 +228,9 @@
             setStatus('Enter the admin token.', 'error');
             return;
         }
-        sessionStorage.setItem('tochatAdminToken', value);
+        adminToken = value;
         tokenInput.value = '';
+        clearRequests();
         load();
     };
 
@@ -238,7 +251,9 @@
         if (event.key === 'Enter') unlock.click();
     });
 
-    if (token()) load();
+    // Requests stay hidden until the token is entered in this page session.
+    clearRequests();
+    setStatus('Enter the admin token to load pending registrations.');
 })();
 </script>
 </body>
