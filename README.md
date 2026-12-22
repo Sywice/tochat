@@ -6,24 +6,34 @@ kept on clients.
 
 ## Install a server
 
-The installer supports Ubuntu 24.04 on a VPS with a public IPv4 address. A
-domain is not required. Run from a Mac or Linux machine with `curl` and `ssh`:
+The installer supports Ubuntu 24.04 on a VPS with a public IPv4 address. No
+arguments are required: it auto-detects the public IP, uses the fork's `main`
+branch, and serves ToChat on **TCP 8443** so an existing xray listener can
+keep TCP 443. A domain is not required.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/nedoslop/tochat/feature/p2p/scripts/install-vps.sh | ssh root@YOUR_VPS_IPV4 'cat > /root/tochat-install-vps.sh' && ssh root@YOUR_VPS_IPV4 'chmod 700 /root/tochat-install-vps.sh && systemd-run --no-block --collect --unit=tochat-install /root/tochat-install-vps.sh YOUR_VPS_IPV4 YOUR_EMAIL feature/p2p'
+curl -fsSL https://raw.githubusercontent.com/Sywice/tochat/main/scripts/install-vps.sh | ssh root@YOUR_SERVER 'bash'
 ```
 
-Replace `YOUR_VPS_IPV4` and `YOUR_EMAIL`. The installer sets up ToChat,
-coturn, Nginx, and an automatically renewed IP certificate. It can be rerun;
-it preserves the database and TURN secret. Follow installation with
-`ssh root@YOUR_VPS_IPV4 'journalctl -fu tochat-install'`.
+If auto-detection fails, pass the IP explicitly. Email is optional; without it
+Certbot uses the no-email registration flow:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Sywice/tochat/main/scripts/install-vps.sh | ssh root@YOUR_SERVER 'PUBLIC_IP=203.0.113.10 EMAIL=you@example.com bash'
+```
+
+The installer sets up ToChat, coturn, Nginx, an automatically renewed IP
+certificate, and admin approval. It can be rerun; it preserves the database,
+TURN secret, and admin token. Follow installation with
+`ssh root@YOUR_SERVER 'journalctl -fu tochat-install'`.
 
 Allow these ports in the provider firewall:
 
-- TCP 80 and 443 for certificate validation and HTTPS/WSS.
+- TCP 80 for certificate validation.
+- TCP 8443 for HTTPS/WSS and the admin page.
 - UDP 3479 for STUN/TURN and UDP 49300–49331 for TURN relay.
 
-The client Server URL is `https://YOUR_VPS_IPV4`. Check services with
+The client Server URL is `https://YOUR_SERVER:8443`. Check services with
 `systemctl is-active tochat nginx tochat-turn`; inspect logs with
 `journalctl -fu tochat` or `journalctl -fu tochat-turn`.
 
@@ -38,7 +48,7 @@ CHAT_ADMIN_TOKEN=replace-with-a-long-random-token
 ```
 
 The installer stores it in `/etc/tochat/admin.env`. Open
-`https://YOUR_VPS_IPV4/admin`, enter the token, and approve or reject pending
+`https://YOUR_SERVER:8443/admin`, enter the token, and approve or reject pending
 requests. The same token can be sent as the `X-ToChat-Admin` header to
 `GET /admin/registrations`, `POST /admin/registrations/{id}/approve`,
 `POST /admin/registrations/{id}/reject`, and
