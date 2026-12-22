@@ -129,6 +129,17 @@ if [[ $CERTBOT_HELP != *--ip-address* ]]; then
   exit 1
 fi
 
+# A release build is memory hungry; make a small swapfile on low-memory VPSes.
+if ! swapon --show 2>/dev/null | grep -q . && [[ $(awk '/MemTotal/{print $2}' /proc/meminfo) -lt 1500000 ]]; then
+  if [[ ! -f /swapfile ]]; then
+    fallocate -l 2G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=2048 status=none
+    chmod 600 /swapfile
+    mkswap /swapfile >/dev/null
+    swapon /swapfile
+    grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  fi
+fi
+
 if [[ -x /root/.cargo/bin/cargo ]]; then
   export PATH="/root/.cargo/bin:$PATH"
 elif ! command -v cargo >/dev/null 2>&1; then
@@ -239,11 +250,11 @@ if [[ ! -s $ADMIN_ENV ]]; then
   echo "Created a protected admin token in $ADMIN_ENV."
 fi
 
-if [[ -e $TURN_CONFIG ]] && ! grep -q '^# Managed by ToChat VPS installer\.$' "$TURN_CONFIG"; then
+if [[ -e $TURN_CONFIG ]] && ! grep -qE '^# Managed by (ToChat VPS installer|ToChat setup)\.$' "$TURN_CONFIG"; then
   echo "Refusing to overwrite an existing unmanaged coturn config at $TURN_CONFIG." >&2
   exit 1
 fi
-if [[ -e $TURN_UNIT ]] && ! grep -q '^# Managed by ToChat VPS installer\.$' "$TURN_UNIT"; then
+if [[ -e $TURN_UNIT ]] && ! grep -qE '^# Managed by ToChat VPS installer\.$|^Description=ToChat coturn STUN/TURN listener$' "$TURN_UNIT"; then
   echo "Refusing to overwrite an existing unmanaged unit at $TURN_UNIT." >&2
   exit 1
 fi
