@@ -165,11 +165,11 @@ if [[ -d "$CHECKOUT/.git" ]]; then
     exit 1
   fi
   if [[ -n $(git -C "$CHECKOUT" status --porcelain) ]]; then
-    echo "Existing checkout at $CHECKOUT has local changes; leaving them untouched." >&2
-    exit 1
+    echo "Resetting the deploy checkout to discard local source edits."
+    git -C "$CHECKOUT" reset --hard HEAD
   fi
   git -C "$CHECKOUT" fetch --depth 1 origin "$GIT_REF"
-  git -C "$CHECKOUT" checkout --detach FETCH_HEAD
+  git -C "$CHECKOUT" reset --hard FETCH_HEAD
 elif [[ -d $CHECKOUT ]] && [[ -n $(find "$CHECKOUT" -mindepth 1 -maxdepth 1 -print -quit) ]]; then
   echo "Non-empty source directory at $CHECKOUT is not a Git checkout; leaving it untouched." >&2
   exit 1
