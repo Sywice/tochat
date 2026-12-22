@@ -7,6 +7,7 @@ import {
   showRegisterForm,
   hideRegisterForm,
   login,
+  trySavedLogin,
   send,
   retryTextMessage,
   logout,
@@ -662,6 +663,7 @@ async function init() {
   installDragDrop();
 
   await setupEvents();
+  await trySavedLogin();
   await refreshEncryptionStatus();
   renderMyStatus();
   renderMessages();

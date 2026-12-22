@@ -120,6 +120,15 @@ impl Database {
             CREATE INDEX IF NOT EXISTS idx_offline_messages_recipient
                 ON offline_messages(to_id, queue_id);
 
+            CREATE TABLE IF NOT EXISTS sessions (
+                token_hash TEXT PRIMARY KEY,
+                user_id    INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                expires_at INTEGER NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            );
+            CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
+
             CREATE TABLE IF NOT EXISTS registration_requests (
                 id            INTEGER PRIMARY KEY AUTOINCREMENT,
                 username      TEXT NOT NULL UNIQUE,
@@ -540,6 +549,36 @@ impl Database {
         let conn = self.conn.lock().await;
         conn.execute("DELETE FROM registration_requests", [])
             .unwrap_or(0)
+    }
+
+    // ---- sessions ----
+
+    pub async fn create_session(
+        &self,
+        user_id: i64,
+        token_hash: &str,
+        created_at: i64,
+        expires_at: i64,
+    ) -> rusqlite::Result<()> {
+        let conn = self.conn.lock().await;
+        conn.execute("DELETE FROM sessions WHERE expires_at <= ?1", [created_at])?;
+        conn.execute(
+            "INSERT OR REPLACE INTO sessions (token_hash, user_id, created_at, expires_at) \
+             VALUES (?1, ?2, ?3, ?4)",
+            params![token_hash, user_id, created_at, expires_at],
+        )?;
+        Ok(())
+    }
+
+    pub async fn session_user(&self, token_hash: &str, now: i64) -> Option<i64> {
+        let conn = self.conn.lock().await;
+        let _ = conn.execute("DELETE FROM sessions WHERE expires_at <= ?1", [now]);
+        conn.query_row(
+            "SELECT user_id FROM sessions WHERE token_hash = ?1 AND expires_at > ?2",
+            params![token_hash, now],
+            |row| row.get(0),
+        )
+        .ok()
     }
 
     pub async fn update_last_seen(&self, user_id: i64, ts: i64) {

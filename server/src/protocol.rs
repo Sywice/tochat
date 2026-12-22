@@ -11,6 +11,7 @@ pub const P2P_VERSION: u16 = 1;
 
 pub const TURN_CAPABILITY_HEADER: &str = "x-tochat-turn";
 pub const TURN_CREDENTIALS_HEADER: &str = "x-tochat-turn-credentials";
+pub const SESSION_HEADER: &str = "x-tochat-session";
 pub const OFFLINE_QUEUE_HEADER: &str = "x-tochat-offline-queue";
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize)]
@@ -282,6 +283,10 @@ pub enum ServerMsg {
         turn_endpoint: Option<TurnEndpoint>,
         #[serde(skip_serializing_if = "Option::is_none")]
         turn_credentials: Option<crate::turn::TurnGrant>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        session_token: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        session_expires_at: Option<i64>,
     },
     TurnCredentials {
         credentials: crate::turn::TurnGrant,

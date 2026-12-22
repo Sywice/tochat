@@ -75,11 +75,12 @@ pub async fn connect(
     username: String,
     password: String,
     status: String,
+    session_token: Option<String>,
     state: State<'_, Arc<AppState>>,
 ) -> Result<(), String> {
     let st = state.inner().clone();
     let s = UserStatus::parse(&status);
-    ws::connect(st, base_url, username, password, s).await
+    ws::connect(st, base_url, username, password, session_token, s).await
 }
 
 #[tauri::command]

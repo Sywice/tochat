@@ -144,3 +144,21 @@
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--accent-soft);
 }
+
+.remember-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: -4px;
+    color: var(--text-dim);
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.remember-row input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    flex: 0 0 auto;
+}
