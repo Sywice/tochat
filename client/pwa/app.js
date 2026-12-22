@@ -151,6 +151,17 @@ function formatTime(ts) {
   return new Date(ts).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
 }
 
+function applyProfile(profile) {
+  if (!profile || typeof profile.user_id !== "number") return;
+  const existing = state.profiles.get(profile.user_id) || {};
+  state.profiles.set(profile.user_id, {
+    ...existing,
+    username: profile.username || existing.username,
+    display_name: profile.display_name || null,
+  });
+  if (profile.user_id === state.meId && profile.username) state.meName = profile.username;
+}
+
 function decodePayload(kind, payload) {
   if (kind === "text" || !kind) {
     const decrypted = state.cipher.decrypt(payload);
@@ -343,15 +354,8 @@ function onServerMessage(msg) {
       renderSidebar();
       break;
     case "profile": {
-      const profile = state.profiles.get(msg.user_id) || {};
-      state.profiles.set(msg.user_id, {
-        ...profile,
-        username: msg.username,
-        display_name: msg.display_name || null,
-      });
-      if (msg.user_id === state.meId) {
-        state.meName = msg.username;
-      } else {
+      applyProfile({ user_id: msg.user_id, username: msg.username, display_name: msg.display_name });
+      if (msg.user_id !== state.meId) {
         ensurePeer(msg.user_id, msg.username);
         if (
           state.pendingLookup &&
