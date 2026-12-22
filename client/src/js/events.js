@@ -107,6 +107,9 @@ async function refreshDirectPeers() {
 async function registerAndroidPush() {
   if (!/Android/i.test(navigator.userAgent)) return;
   try {
+    await invoke("plugin:fcm|create_channel", {
+      args: { id: "tochat_messages", name: "Messages", importance: 4 },
+    });
     let permission = await invoke("plugin:fcm|check_permissions");
     if ((permission?.notification ?? permission) !== "granted") {
       permission = await invoke("plugin:fcm|request_permissions");

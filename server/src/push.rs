@@ -28,6 +28,7 @@ const VAPID_PRIVATE_SETTING: &str = "webpush_vapid_private";
 // Apple rejects some non-routable domains (e.g. ".local") with 403 BadJwtToken.
 const VAPID_SUBJECT: &str = "mailto:admin@example.com";
 const WEB_PUSH_TTL_SECONDS: &str = "3600";
+const ANDROID_CHANNEL_ID: &str = "tochat_messages";
 const WEB_PUSH_RECORD_SIZE: u32 = 4096;
 
 #[derive(Debug, Deserialize)]
@@ -445,7 +446,13 @@ impl PushService {
                         "message_id": message_id
                     },
                     "android": {
-                        "priority": "high"
+                        "priority": "high",
+                        "notification": {
+                            "channel_id": ANDROID_CHANNEL_ID,
+                            "sound": "default",
+                            "notification_priority": "PRIORITY_HIGH",
+                            "visibility": "PUBLIC"
+                        }
                     }
                 }
             });
