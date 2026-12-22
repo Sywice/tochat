@@ -326,7 +326,20 @@ function installScrollPagination() {
   );
 }
 
+function updateComposerPlaceholder() {
+  const input = document.getElementById("msg");
+  if (!input) return;
+  const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const compact = window.matchMedia("(max-width: 760px)").matches;
+  input.placeholder = appleMobile || compact
+    ? "Type a message…"
+    : "Type a message… (Shift+Enter for newline)";
+}
+
 async function init() {
+  updateComposerPlaceholder();
+  window.addEventListener("resize", updateComposerPlaceholder);
   try {
     const savedServer = localStorage.getItem("tochat.lastServerUrl");
     if (savedServer) {
