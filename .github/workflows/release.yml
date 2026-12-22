@@ -162,6 +162,11 @@ jobs:
 
       - name: Sign and package Android APK
         shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           mkdir -p out
           APK=$(find client/src-tauri/gen/android/app/build/outputs/apk -name "*universal*release*.apk" | head -n 1)
@@ -169,17 +174,33 @@ jobs:
             APK=$(find client/src-tauri/gen/android/app/build/outputs/apk -name "*release*.apk" | head -n 1)
           fi
           echo "Found APK: $APK"
-          keytool -genkeypair -v \
-            -keystore release-temp.keystore \
-            -alias tochat \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass android -keypass android \
-            -dname "CN=tochat,O=nedoslop,C=US"
+          KEYSTORE=release-temp.keystore
+          KS_PASS=android
+          KEY_ALIAS=tochat
+          KEY_PASS=android
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "Signing with the persistent release keystore from repository secrets."
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.keystore
+            KEYSTORE=release.keystore
+            KS_PASS=${ANDROID_KEYSTORE_PASSWORD:?ANDROID_KEYSTORE_PASSWORD secret is required with ANDROID_KEYSTORE_BASE64}
+            KEY_ALIAS=${ANDROID_KEY_ALIAS:-tochat}
+            KEY_PASS=${ANDROID_KEY_PASSWORD:-$KS_PASS}
+          else
+            echo "ANDROID_KEYSTORE_BASE64 is not set; signing with a temporary key."
+            echo "Existing installs signed with a different key cannot be upgraded in place."
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE" \
+              -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=tochat,O=nedoslop,C=US"
+          fi
           APKSIGNER=$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -n 1)
           "$APKSIGNER" sign \
-            --ks release-temp.keystore \
-            --ks-pass pass:android \
-            --key-pass pass:android \
+            --ks "$KEYSTORE" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$KS_PASS" \
+            --key-pass "pass:$KEY_PASS" \
             --out out/tochat-android-universal.apk \
             "$APK"
           ls -la out/
