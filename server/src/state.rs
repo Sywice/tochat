@@ -235,3 +235,63 @@ impl AppState {
         empty
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::Database;
+    use crate::protocol::UserStatus;
+    use std::sync::Arc;
+
+    fn state() -> AppState {
+        AppState {
+            db: Database::open(":memory:").unwrap(),
+            stun_server: None,
+            turn_endpoint: None,
+            turn_issuer: None,
+            admin_token: None,
+            online: Arc::new(DashMap::new()),
+            user_status: Arc::new(DashMap::new()),
+            pulls: Arc::new(DashMap::new()),
+        }
+    }
+
+    #[tokio::test]
+    async fn relay_file_block_waits_for_and_delivers_to_the_stream_channel() {
+        let state = state();
+        let (stream_tx, mut stream_rx) = mpsc::channel(1);
+        let (session_tx, _session_rx) = mpsc::unbounded_channel();
+        state.online.insert(
+            7,
+            vec![OnlineSession {
+                tx: session_tx,
+                session_id: 11,
+                status: UserStatus::Online,
+                p2p_version: Some(1),
+                turn_ready: false,
+                offline_queue: false,
+                stream_tx: Some(stream_tx),
+            }],
+        );
+        let message = ServerMsg::FileStream {
+            from: 8,
+            from_session: 12,
+            packet: "block".into(),
+        };
+        assert!(state.relay_file_block(7, Some(11), message).await);
+        assert!(stream_rx.recv().await.is_some());
+        assert!(
+            !state
+                .relay_file_block(
+                    99,
+                    None,
+                    ServerMsg::FileStream {
+                        from: 8,
+                        from_session: 12,
+                        packet: "missing".into(),
+                    }
+                )
+                .await
+        );
+    }
+}
