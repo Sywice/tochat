@@ -25,9 +25,12 @@ static ALLOCATOR: MiMalloc = MiMalloc;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_dialog::init());
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_fcm::init());
+    builder
         .setup(|app| {
             let dir = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&dir)?;
@@ -54,6 +57,8 @@ pub fn run() {
             commands::direct_chat_peers,
             commands::is_window_focused,
             commands::check_notifications_enabled,
+            commands::register_push_token,
+            commands::unregister_push_token,
             commands::send_p2p_signal,
             commands::check_lan_connection,
             commands::set_auto_lan_peer,

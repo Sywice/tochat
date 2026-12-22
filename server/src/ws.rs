@@ -655,6 +655,17 @@ async fn handle_client(
                 }
             }
         }
+        ClientMsg::RegisterPush { provider, token } => {
+            if provider == "fcm" && !token.is_empty() && token.len() <= 4096 {
+                state
+                    .db
+                    .upsert_push_device(me_id, "fcm", &token, now_ms())
+                    .await;
+            }
+        }
+        ClientMsg::UnregisterPush { token } => {
+            state.db.delete_push_device(&token).await;
+        }
     }
 }
 
@@ -823,6 +834,18 @@ async fn handle_send(
                 .await
             {
                 Ok(Some(queue_id)) => {
+                    // Give a live socket a moment to acknowledge the message
+                    // before interrupting the device with a push notification.
+                    if let Some(push) = state.push.clone() {
+                        let db = state.db.clone();
+                        let message_id = id.clone();
+                        tokio::spawn(async move {
+                            tokio::time::sleep(std::time::Duration::from_secs(8)).await;
+                            if db.offline_message_pending(to_id, queue_id).await {
+                                push.notify(&db, to_id, me_id, &message_id).await;
+                            }
+                        });
+                    }
                     // This is a durable queue item even if the socket drops
                     // before the recipient commits it to local history.
                     state.send_to_user(
@@ -978,6 +1001,7 @@ mod offline_payload_tests {
             turn_endpoint: None,
             turn_issuer: None,
             admin_token: None,
+            push: None,
             online: Arc::new(DashMap::new()),
             user_status: Arc::new(DashMap::new()),
             pulls: Arc::new(DashMap::new()),

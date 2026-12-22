@@ -2,6 +2,7 @@ mod admin;
 mod auth;
 mod db;
 mod protocol;
+mod push;
 mod state;
 mod turn;
 mod util;
@@ -64,6 +65,10 @@ struct Args {
     /// Token required by /admin registration approval endpoints.
     #[arg(long, env = "CHAT_ADMIN_TOKEN", hide_env_values = true)]
     admin_token: Option<String>,
+
+    /// Firebase service-account JSON used for Android FCM push.
+    #[arg(long, env = "CHAT_FCM_SERVICE_ACCOUNT")]
+    fcm_service_account: Option<std::path::PathBuf>,
 }
 
 #[tokio::main]
@@ -99,6 +104,18 @@ async fn main() {
         Arc::new(turn::TurnIssuer::from_file(&path).expect("failed to read the TURN shared secret"))
     });
     let db = Database::open(&args.db).expect("failed to open database");
+    let push =
+        args.fcm_service_account
+            .and_then(|path| match push::PushService::from_file(&path) {
+                Ok(service) => {
+                    eprintln!("FCM push enabled for project {}", service.project_id());
+                    Some(Arc::new(service))
+                }
+                Err(error) => {
+                    eprintln!("FCM disabled: {error}");
+                    None
+                }
+            });
     let state = AppState {
         db,
         online: Arc::new(DashMap::new()),
@@ -108,6 +125,7 @@ async fn main() {
         turn_endpoint,
         turn_issuer,
         admin_token: args.admin_token.map(Arc::from),
+        push,
     };
 
     let app = Router::new()

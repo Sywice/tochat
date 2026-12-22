@@ -202,6 +202,13 @@ pub enum ClientMsg {
         display_name: Option<String>,
         avatar: Option<String>,
     },
+    RegisterPush {
+        provider: String,
+        token: String,
+    },
+    UnregisterPush {
+        token: String,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
