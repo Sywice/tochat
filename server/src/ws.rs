@@ -447,15 +447,17 @@ async fn handle_client(
                     && !access.blocked
                     && matches!(access.relationship, Some((_, true)))
                 {
-                    state.relay_file_block(
-                        to,
-                        reply_to,
-                        ServerMsg::FileStream {
-                            from: me_id,
-                            from_session: session_id,
-                            packet,
-                        },
-                    );
+                    let _ = state
+                        .relay_file_block(
+                            to,
+                            reply_to,
+                            ServerMsg::FileStream {
+                                from: me_id,
+                                from_session: session_id,
+                                packet,
+                            },
+                        )
+                        .await;
                 }
             }
         }

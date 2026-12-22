@@ -1,7 +1,7 @@
 use crate::db::Database;
 use crate::protocol::{ServerMsg, TurnEndpoint, UserStatus};
 use dashmap::DashMap;
-use std::{net::SocketAddrV4, sync::Arc};
+use std::{net::SocketAddrV4, sync::Arc, time::Duration};
 use tokio::sync::mpsc;
 
 /// One active WebSocket session belonging to a logged-in user.
@@ -86,21 +86,35 @@ impl AppState {
         }
     }
 
-    pub fn relay_file_block(&self, user: i64, target: Option<u64>, msg: ServerMsg) {
-        let Some(sessions) = self.online.get(&user) else {
-            return;
+    /// Queue one relay block and wait for the session's stream channel to
+    /// accept it. The old `try_send` silently dropped blocks when the
+    /// receiver's WebSocket writer was slower than the sender, which turned
+    /// one short stall into a whole-file retry. Waiting here applies
+    /// backpressure to the sender without buffering more than the channel
+    /// capacity. A bounded wait prevents a dead peer from wedging the
+    /// sender's reader forever.
+    pub async fn relay_file_block(&self, user: i64, target: Option<u64>, msg: ServerMsg) -> bool {
+        let tx = {
+            let Some(sessions) = self.online.get(&user) else {
+                return false;
+            };
+            sessions
+                .iter()
+                .filter(|s| target.is_none_or(|id| id == s.session_id))
+                .find_map(|session| {
+                    session
+                        .stream_tx
+                        .as_ref()
+                        .filter(|tx| !tx.is_closed())
+                        .cloned()
+                })
         };
-        for session in sessions
-            .iter()
-            .filter(|s| target.is_none_or(|id| id == s.session_id))
-        {
-            if let Some(tx) = &session.stream_tx {
-                if !tx.is_closed() {
-                    let _ = tx.try_send(msg);
-                    return;
-                }
-            }
-        }
+        let Some(tx) = tx else {
+            return false;
+        };
+        tokio::time::timeout(Duration::from_secs(5), tx.send(msg))
+            .await
+            .is_ok_and(|result| result.is_ok())
     }
 
     /// Send `msg` to every session of `user_id`. Returns # of sessions reached.
