@@ -1490,6 +1490,45 @@ pub async fn check_notifications_enabled(state: State<'_, Arc<AppState>>) -> Res
 }
 
 #[tauri::command]
+pub async fn register_push_token(
+    token: String,
+    state: State<'_, Arc<AppState>>,
+) -> Result<(), String> {
+    let tx = {
+        state
+            .ws
+            .lock()
+            .await
+            .as_ref()
+            .map(|session| session.tx.clone())
+    }
+    .ok_or("Not connected")?;
+    tx.send(ClientMsg::RegisterPush {
+        provider: "fcm".into(),
+        token,
+    })
+    .map_err(|_| "Server disconnected".into())
+}
+
+#[tauri::command]
+pub async fn unregister_push_token(
+    token: String,
+    state: State<'_, Arc<AppState>>,
+) -> Result<(), String> {
+    let tx = {
+        state
+            .ws
+            .lock()
+            .await
+            .as_ref()
+            .map(|session| session.tx.clone())
+    }
+    .ok_or("Not connected")?;
+    tx.send(ClientMsg::UnregisterPush { token })
+        .map_err(|_| "Server disconnected".into())
+}
+
+#[tauri::command]
 pub async fn unblock_user(user_id: i64, state: State<'_, Arc<AppState>>) -> Result<(), String> {
     server_sender(&state)
         .await?

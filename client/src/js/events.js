@@ -104,6 +104,26 @@ async function refreshDirectPeers() {
   } catch (_) {}
 }
 
+async function registerAndroidPush() {
+  if (!/Android/i.test(navigator.userAgent)) return;
+  try {
+    let permission = await invoke("plugin:fcm|check_permissions");
+    if ((permission?.notification ?? permission) !== "granted") {
+      permission = await invoke("plugin:fcm|request_permissions");
+    }
+    if ((permission?.notification ?? permission) !== "granted") return;
+    await invoke("plugin:fcm|register");
+    const result = await invoke("plugin:fcm|get_token");
+    const token = typeof result === "string" ? result : result?.token;
+    if (token) {
+      localStorage.setItem("tochat.fcmToken", token);
+      await invoke("register_push_token", { token });
+    }
+  } catch (error) {
+    console.warn("[fcm] registration failed:", error);
+  }
+}
+
 export async function setupEvents() {
   const transfer = document.getElementById("file-transfer");
   const transferLabel = document.getElementById("file-transfer-label");
@@ -198,6 +218,7 @@ export async function setupEvents() {
 
     document.getElementById("login-view").hidden = true;
     document.getElementById("app-view").hidden = false;
+    void registerAndroidPush();
 
     try {
       const counts = await invoke("get_unread_counts");

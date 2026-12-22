@@ -99,6 +99,27 @@ File transfers stream in bounded blocks and require both clients to be online.
 Large files are limited by available disk space. Quick-send limits are 8 MiB
 for images and 16 MiB for audio. The recipient checks the file checksum.
 
+## Android push notifications
+
+Android clients can receive a notification when an encrypted text message is
+queued for a device that has not acknowledged it within a few seconds. Push is
+optional and the server stays fully functional without it.
+
+1. Create a Firebase project for the Android package `com.nedoslop.tochat` and
+   place its `google-services.json` in
+   `client/src-tauri/gen/android/app/google-services.json` before building the
+   APK. That file is intentionally not committed.
+2. Download a service-account JSON with the *Firebase Cloud Messaging API*
+   role and copy it to the server as `/etc/tochat/fcm-service-account.json`
+   (`chmod 600`). The installer passes it to the server as
+   `--fcm-service-account` / `CHAT_FCM_SERVICE_ACCOUNT` when the file exists.
+3. Rerun the installer or `systemctl restart tochat`. Tokens are registered per
+   account over the existing WebSocket (`register_push`), and tokens rejected
+   by FCM as unregistered are deleted automatically.
+
+The server never includes message text in a notification; only a generic
+"New message" alert with the sender id is sent.
+
 The server database contains password hashes, profile data, contacts, blocks,
 and pending encrypted queue entries; it does not keep chat history. Back up
 the database before manual changes. The installer creates a verified backup

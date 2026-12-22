@@ -24,6 +24,8 @@ pub struct AppState {
     pub turn_issuer: Option<Arc<crate::turn::TurnIssuer>>,
     /// Token for the registration approval endpoints. `None` disables them.
     pub admin_token: Option<Arc<str>>,
+    /// Optional FCM sender for offline Android notifications.
+    pub push: Option<Arc<crate::push::PushService>>,
     /// Per-user list of active sessions (multi-device).
     pub online: Arc<DashMap<i64, Vec<OnlineSession>>>,
     /// Last known status per user; survives reconnects, cleared on restart.
@@ -250,6 +252,7 @@ mod tests {
             turn_endpoint: None,
             turn_issuer: None,
             admin_token: None,
+            push: None,
             online: Arc::new(DashMap::new()),
             user_status: Arc::new(DashMap::new()),
             pulls: Arc::new(DashMap::new()),

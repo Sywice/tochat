@@ -52,3 +52,6 @@ codegen-units = 1
 opt-level = 3
 panic = "abort"
 strip = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+tauri-plugin-fcm = "0.2.1"

@@ -54,6 +54,7 @@ NGINX_SITE=/etc/nginx/sites-available/tochat
 NGINX_LINK=/etc/nginx/sites-enabled/tochat
 TURN_SECRET_FILE=/etc/tochat/turn-secret
 ADMIN_ENV=/etc/tochat/admin.env
+FCM_SERVICE_ACCOUNT=${FCM_SERVICE_ACCOUNT:-/etc/tochat/fcm-service-account.json}
 TURN_CONFIG=/etc/tochat/turnserver.conf
 TURN_UNIT=/etc/systemd/system/tochat-turn.service
 TOCHAT_UNIT=/etc/systemd/system/tochat.service
@@ -343,6 +344,15 @@ if [[ -e $TOCHAT_UNIT ]] && ! grep -q '^# Managed by ToChat VPS installer\.$' "$
   echo "Refusing to overwrite an unrelated ToChat unit at $TOCHAT_UNIT." >&2
   exit 1
 fi
+FCM_ARG=""
+FCM_CREDENTIAL=""
+if [[ -s $FCM_SERVICE_ACCOUNT ]]; then
+  # The service runs under DynamicUser, so hand the key over as a systemd
+  # credential instead of relaxing file permissions.
+  FCM_CREDENTIAL="LoadCredential=fcm-service-account:$FCM_SERVICE_ACCOUNT"
+  FCM_ARG="--fcm-service-account %d/fcm-service-account"
+fi
+
 TOCHAT_UNIT_TMP=$(mktemp /etc/systemd/system/tochat.service.XXXXXX)
 cat > "$TOCHAT_UNIT_TMP" <<UNIT
 # Managed by ToChat VPS installer.
@@ -356,8 +366,9 @@ Type=exec
 DynamicUser=yes
 StateDirectory=tochat
 LoadCredential=turn-secret:$TURN_SECRET_FILE
+$FCM_CREDENTIAL
 EnvironmentFile=-$ADMIN_ENV
-ExecStart=$BIN --host 127.0.0.1 --port 18080 --db $DB_PATH --stun-server $PUBLIC_IP:$TURN_PORT --turn-server $PUBLIC_IP:$TURN_PORT --turn-relay-min $TURN_RELAY_MIN --turn-relay-max $TURN_RELAY_MAX --turn-secret-file %d/turn-secret
+ExecStart=$BIN --host 127.0.0.1 --port 18080 --db $DB_PATH --stun-server $PUBLIC_IP:$TURN_PORT --turn-server $PUBLIC_IP:$TURN_PORT --turn-relay-min $TURN_RELAY_MIN --turn-relay-max $TURN_RELAY_MAX --turn-secret-file %d/turn-secret $FCM_ARG
 Restart=always
 RestartSec=5s
 NoNewPrivileges=yes
@@ -496,7 +507,11 @@ else
   write_nginx_https
 fi
 SERVICE_STATE_FILE=/usr/local/share/tochat/config.sha256
-SERVICE_STATE=$(sha256sum "$BIN" "$REVISION_FILE" "$TOCHAT_UNIT" "$TURN_UNIT" "$TURN_CONFIG" "$ADMIN_ENV" | sha256sum | awk '{print $1}')
+STATE_FILES=("$BIN" "$REVISION_FILE" "$TOCHAT_UNIT" "$TURN_UNIT" "$TURN_CONFIG" "$ADMIN_ENV")
+if [[ -s $FCM_SERVICE_ACCOUNT ]]; then
+  STATE_FILES+=("$FCM_SERVICE_ACCOUNT")
+fi
+SERVICE_STATE=$(sha256sum "${STATE_FILES[@]}" | sha256sum | awk '{print $1}')
 PREVIOUS_SERVICE_STATE=$(cat "$SERVICE_STATE_FILE" 2>/dev/null || true)
 SERVICE_CONFIG_CHANGED=0
 if [[ $SERVICE_STATE != "$PREVIOUS_SERVICE_STATE" ]]; then SERVICE_CONFIG_CHANGED=1; fi

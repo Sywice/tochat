@@ -120,6 +120,16 @@ impl Database {
             CREATE INDEX IF NOT EXISTS idx_offline_messages_recipient
                 ON offline_messages(to_id, queue_id);
 
+            CREATE TABLE IF NOT EXISTS push_devices (
+                token      TEXT PRIMARY KEY,
+                user_id    INTEGER NOT NULL,
+                provider   TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                last_seen  INTEGER NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            );
+            CREATE INDEX IF NOT EXISTS idx_push_devices_user ON push_devices(user_id);
+
             CREATE TABLE IF NOT EXISTS sessions (
                 token_hash TEXT PRIMARY KEY,
                 user_id    INTEGER NOT NULL,
@@ -241,6 +251,21 @@ impl Database {
             })
         })?;
         rows.collect()
+    }
+
+    /// Whether a queued message is still waiting for the recipient, used to
+    /// decide whether a push notification is still needed.
+    pub async fn offline_message_pending(&self, recipient: i64, queue_id: i64) -> bool {
+        let conn = self.conn.lock().await;
+        conn.query_row(
+            "SELECT 1 FROM offline_messages WHERE queue_id = ?1 AND to_id = ?2",
+            params![queue_id, recipient],
+            |_| Ok(()),
+        )
+        .optional()
+        .ok()
+        .flatten()
+        .is_some()
     }
 
     pub async fn acknowledge_offline_message(
@@ -551,6 +576,38 @@ impl Database {
             .unwrap_or(0)
     }
 
+    // ---- push devices ----
+
+    pub async fn upsert_push_device(&self, user_id: i64, provider: &str, token: &str, now: i64) {
+        let conn = self.conn.lock().await;
+        let _ = conn.execute(
+            "INSERT INTO push_devices (token, user_id, provider, created_at, last_seen) \
+             VALUES (?1, ?2, ?3, ?4, ?4) \
+             ON CONFLICT(token) DO UPDATE SET \
+                user_id = excluded.user_id, provider = excluded.provider, last_seen = excluded.last_seen",
+            params![token, user_id, provider, now],
+        );
+    }
+
+    pub async fn delete_push_device(&self, token: &str) {
+        let conn = self.conn.lock().await;
+        let _ = conn.execute("DELETE FROM push_devices WHERE token = ?1", [token]);
+    }
+
+    pub async fn push_devices_for_user(&self, user_id: i64) -> Vec<(String, String)> {
+        let conn = self.conn.lock().await;
+        let Ok(mut stmt) =
+            conn.prepare_cached("SELECT token, provider FROM push_devices WHERE user_id = ?1")
+        else {
+            return Vec::new();
+        };
+        let rows = stmt.query_map([user_id], |row| Ok((row.get(0)?, row.get(1)?)));
+        match rows {
+            Ok(rows) => rows.filter_map(|row| row.ok()).collect(),
+            Err(_) => Vec::new(),
+        }
+    }
+
     // ---- sessions ----
 
     pub async fn create_session(
@@ -813,6 +870,50 @@ mod offline_queue_tests {
             .await
             .unwrap()
             .is_empty());
+    }
+
+    #[tokio::test]
+    async fn queued_messages_report_pending_state_for_push_decisions() {
+        let db = Database::open(":memory:").unwrap();
+        let sender = db.create_user("sender", "hash").await.unwrap();
+        let recipient = db.create_user("recipient", "hash").await.unwrap();
+        let other = db.create_user("other", "hash").await.unwrap();
+
+        let queued = db
+            .enqueue_offline_message(sender, recipient, "message-1", 10, "opaque", 100)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(db.offline_message_pending(recipient, queued).await);
+        assert!(!db.offline_message_pending(other, queued).await);
+        db.acknowledge_offline_message(recipient, queued)
+            .await
+            .unwrap();
+        assert!(!db.offline_message_pending(recipient, queued).await);
+    }
+
+    #[tokio::test]
+    async fn push_devices_are_upserted_per_token_and_scoped_to_the_user() {
+        let db = Database::open(":memory:").unwrap();
+        let user = db.create_user("user", "hash").await.unwrap();
+        let other = db.create_user("other", "hash").await.unwrap();
+
+        db.upsert_push_device(user, "fcm", "token-a", 100).await;
+        db.upsert_push_device(user, "fcm", "token-b", 101).await;
+        db.upsert_push_device(user, "fcm", "token-a", 102).await;
+        assert_eq!(db.push_devices_for_user(user).await.len(), 2);
+        assert!(db.push_devices_for_user(other).await.is_empty());
+
+        db.upsert_push_device(other, "fcm", "token-a", 103).await;
+        let other_devices = db.push_devices_for_user(other).await;
+        assert_eq!(
+            other_devices,
+            vec![("token-a".to_string(), "fcm".to_string())]
+        );
+        assert_eq!(db.push_devices_for_user(user).await.len(), 1);
+
+        db.delete_push_device("token-a").await;
+        assert!(db.push_devices_for_user(other).await.is_empty());
     }
 
     #[tokio::test]

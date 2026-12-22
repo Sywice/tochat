@@ -139,6 +139,13 @@ export async function login(automatic = false) {
 }
 
 export async function logout() {
+  const fcmToken = localStorage.getItem("tochat.fcmToken");
+  if (fcmToken) {
+    try {
+      await invoke("unregister_push_token", { token: fcmToken });
+    } catch (_) {}
+    localStorage.removeItem("tochat.fcmToken");
+  }
   try {
     await invoke("disconnect");
   } catch (_) {}

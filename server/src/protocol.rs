@@ -248,6 +248,13 @@ pub enum ClientMsg {
         #[serde(default)]
         avatar: Option<String>,
     },
+    RegisterPush {
+        provider: String,
+        token: String,
+    },
+    UnregisterPush {
+        token: String,
+    },
 }
 
 /// A history reply, parsed as a PLAIN struct (not via the tagged enum).
