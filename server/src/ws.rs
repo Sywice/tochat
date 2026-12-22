@@ -61,11 +61,34 @@ pub async fn ws_handler(
     headers: HeaderMap,
     State(state): State<AppState>,
 ) -> impl IntoResponse {
-    let session_grant = if let Some(token) = headers
+    // Browsers cannot set Authorization headers on a WebSocket, so the web
+    // client sends its credentials as subprotocol tokens instead:
+    //   ["tochat", "session.<token>" | "basic.<base64url(user:pass)>", "offline"]
+    let subprotocols: Vec<&str> = headers
+        .get_all("sec-websocket-protocol")
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(','))
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .collect();
+    let browser_protocol = subprotocols.contains(&"tochat");
+    let header_session = headers
         .get(SESSION_HEADER)
         .and_then(|value| value.to_str().ok())
-        .filter(|value| !value.is_empty())
-    {
+        .filter(|value| !value.is_empty());
+    let subprotocol_session = subprotocols
+        .iter()
+        .find_map(|value| value.strip_prefix("session."))
+        .filter(|value| !value.is_empty());
+    let header_auth = headers.get("Authorization").and_then(|v| v.to_str().ok());
+    let subprotocol_auth = subprotocols
+        .iter()
+        .find_map(|value| value.strip_prefix("basic."))
+        .and_then(|value| URL_SAFE_NO_PAD.decode(value).ok())
+        .and_then(|bytes| String::from_utf8(bytes).ok());
+
+    let session_grant = if let Some(token) = header_session.or(subprotocol_session) {
         let Some(user_id) = state.db.session_user(&hash_token(token), now_ms()).await else {
             return reject("invalid or expired session");
         };
@@ -74,7 +97,7 @@ pub async fn ws_handler(
         };
         (user_id, username, last_seen, None)
     } else {
-        let Some(auth) = headers.get("Authorization").and_then(|v| v.to_str().ok()) else {
+        let Some(auth) = header_auth.map(str::to_string).or(subprotocol_auth) else {
             return reject("missing Authorization or session header");
         };
         let Some((username, password)) = auth.split_once(':') else {
@@ -134,7 +157,13 @@ pub async fn ws_handler(
         .is_some_and(|value| value == "1");
     let offline_queue = headers
         .get(OFFLINE_QUEUE_HEADER)
-        .is_some_and(|value| value == "1");
+        .is_some_and(|value| value == "1")
+        || subprotocols.contains(&"offline");
+    let ws = if browser_protocol {
+        ws.protocols(["tochat"])
+    } else {
+        ws
+    };
     ws.max_message_size(MAX_WS_MESSAGE_BYTES)
         .max_frame_size(MAX_WS_MESSAGE_BYTES)
         .on_upgrade(move |socket| {
@@ -656,10 +685,15 @@ async fn handle_client(
             }
         }
         ClientMsg::RegisterPush { provider, token } => {
-            if provider == "fcm" && !token.is_empty() && token.len() <= 4096 {
+            let valid = match provider.as_str() {
+                "fcm" => !token.is_empty() && token.len() <= 4096,
+                "webpush" => valid_web_push_subscription(&token),
+                _ => false,
+            };
+            if valid {
                 state
                     .db
-                    .upsert_push_device(me_id, "fcm", &token, now_ms())
+                    .upsert_push_device(me_id, &provider, &token, now_ms())
                     .await;
             }
         }
@@ -936,6 +970,35 @@ fn send_offline_rejection(
             msg: message.into(),
         });
     }
+}
+
+/// Validates a browser PushSubscription serialised as JSON: an HTTPS endpoint
+/// plus the p256dh (65-byte P-256 point) and auth (16-byte) keys.
+fn valid_web_push_subscription(token: &str) -> bool {
+    if token.len() > 8192 {
+        return false;
+    }
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(token) else {
+        return false;
+    };
+    let Some(endpoint) = value.get("endpoint").and_then(|v| v.as_str()) else {
+        return false;
+    };
+    if endpoint.len() > 4096 || !endpoint.starts_with("https://") {
+        return false;
+    }
+    let Some(keys) = value.get("keys") else {
+        return false;
+    };
+    let decode_key = |name: &str| -> Option<Vec<u8>> {
+        let raw = keys.get(name)?.as_str()?.trim();
+        URL_SAFE_NO_PAD
+            .decode(raw)
+            .or_else(|_| STANDARD.decode(raw))
+            .ok()
+    };
+    decode_key("p256dh").is_some_and(|key| key.len() == 65)
+        && decode_key("auth").is_some_and(|key| key.len() == 16)
 }
 
 fn looks_like_e2e_payload(payload: &str) -> bool {

@@ -120,6 +120,11 @@ impl Database {
             CREATE INDEX IF NOT EXISTS idx_offline_messages_recipient
                 ON offline_messages(to_id, queue_id);
 
+            CREATE TABLE IF NOT EXISTS app_settings (
+                key   TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS push_devices (
                 token      TEXT PRIMARY KEY,
                 user_id    INTEGER NOT NULL,
@@ -574,6 +579,27 @@ impl Database {
         let conn = self.conn.lock().await;
         conn.execute("DELETE FROM registration_requests", [])
             .unwrap_or(0)
+    }
+
+    // ---- app settings ----
+
+    pub async fn get_setting(&self, key: &str) -> Option<String> {
+        let conn = self.conn.lock().await;
+        conn.query_row(
+            "SELECT value FROM app_settings WHERE key = ?1",
+            [key],
+            |row| row.get(0),
+        )
+        .ok()
+    }
+
+    pub async fn set_setting(&self, key: &str, value: &str) {
+        let conn = self.conn.lock().await;
+        let _ = conn.execute(
+            "INSERT INTO app_settings (key, value) VALUES (?1, ?2)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            params![key, value],
+        );
     }
 
     // ---- push devices ----

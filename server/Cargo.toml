@@ -20,6 +20,10 @@ clap = { version = "4", features = ["derive", "env"] }
 rand = "0.9"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 jsonwebtoken = "9"
+p256 = { version = "0.14.0", features = ["ecdsa", "ecdh"] }
+aes-gcm = "0.10"
+hkdf = "0.13.0"
+hex = "0.4.3"
 
 [profile.release]
 lto = true

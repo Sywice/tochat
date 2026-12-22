@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#10151f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ToChat" />
+    <title>ToChat</title>
+    <link rel="manifest" href="/app/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/app/icon-192.png" />
+    <link rel="icon" href="/app/icon-192.png" />
+    <link rel="stylesheet" href="/app/style.css" />
+  </head>
+  <body>
+    <div id="toast" class="toast" hidden></div>
+
+    <section id="login-view" class="login-view">
+      <form id="login-form" class="login-card">
+        <img class="logo" src="/app/icon-192.png" alt="" />
+        <h1>ToChat</h1>
+        <p id="login-hint" class="hint">Вход с этого сервера</p>
+        <label>
+          Имя пользователя
+          <input id="login-username" autocomplete="username" autocapitalize="none" required />
+        </label>
+        <label>
+          Пароль
+          <input id="login-password" type="password" autocomplete="current-password" required />
+        </label>
+        <label class="checkbox">
+          <input id="login-remember" type="checkbox" checked />
+          Запомнить меня на 6 часов
+        </label>
+        <button id="login-submit" type="submit" class="primary">Войти</button>
+        <p id="login-error" class="error" hidden></p>
+        <p class="hint small">
+          Новая учётная запись создаётся в приложении ToChat и требует одобрения администратора.
+        </p>
+      </form>
+    </section>
+
+    <section id="app-view" class="app-view" hidden>
+      <header class="topbar">
+        <button id="back-btn" class="icon-btn" hidden aria-label="Назад">‹</button>
+        <div class="title">
+          <strong id="chat-title">ToChat</strong>
+          <span id="conn-status" class="status">подключение…</span>
+        </div>
+        <button id="push-btn" class="icon-btn" title="Уведомления">🔔</button>
+        <button id="settings-btn" class="icon-btn" title="Настройки">⚙</button>
+      </header>
+
+      <main id="list-pane" class="list-pane">
+        <form id="new-chat-form" class="new-chat">
+          <input id="new-chat-name" placeholder="Имя пользователя для нового чата" autocapitalize="none" />
+          <button type="submit">+</button>
+        </form>
+        <ul id="peer-list" class="peer-list"></ul>
+      </main>
+
+      <main id="chat-pane" class="chat-pane" hidden>
+        <div id="messages" class="messages"></div>
+        <form id="composer" class="composer">
+          <textarea id="composer-input" rows="1" placeholder="Сообщение"></textarea>
+          <button type="submit">➤</button>
+        </form>
+        <div id="enc-note" class="enc-note" hidden>
+          Шифрование не настроено — сообщения не сохраняются офлайн и не приносят пуш.
+          <button id="open-settings-inline" type="button">Настроить ключ</button>
+        </div>
+      </main>
+
+      <div id="settings-panel" class="settings-panel" hidden>
+        <div class="settings-card">
+          <h2>Настройки</h2>
+          <label>
+            Общий ключ шифрования (PSK, 64 hex-символа)
+            <input id="psk-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="например 0123…cdef" />
+          </label>
+          <p class="hint small">
+            Должен совпадать с ключом собеседника. Без ключа сообщения идут открытым текстом и не
+            доставляются офлайн.
+          </p>
+          <div class="row">
+            <button id="psk-save" class="primary">Сохранить ключ</button>
+            <button id="psk-clear">Убрать ключ</button>
+          </div>
+          <hr />
+          <h3>Уведомления</h3>
+          <p id="push-status" class="hint small"></p>
+          <button id="push-enable" class="primary">Включить уведомления</button>
+          <p class="hint small">
+            На iPhone: «Поделиться» → «На экран „Домой“», затем откройте ToChat с иконки и нажмите
+            «Включить уведомления» (iOS 16.4+).
+          </p>
+          <hr />
+          <div class="row">
+            <button id="logout-btn" class="danger">Выйти</button>
+            <button id="settings-close">Закрыть</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="/app/app.js"></script>
+  </body>
+</html>

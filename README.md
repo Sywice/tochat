@@ -81,6 +81,33 @@ To enable end-to-end encryption, set the same **Pre-shared key** or shared
 password in both clients. Share the key securely. Without chat encryption,
 the server can read messages relayed through it.
 
+## iPhone / web client (PWA)
+
+The server also hosts a small installable web client at
+`https://YOUR_SERVER:8443/app`. It is text-only (no files, audio or calls) and
+exists so iPhones can get push notifications without a paid Apple developer
+account:
+
+1. Open `https://YOUR_SERVER:8443/app` in Safari and choose **Share → Add to
+   Home Screen**.
+2. Open ToChat from the home-screen icon, sign in with the usual account and
+   password.
+3. In **Settings** (gear icon) enter the same **Pre-shared key** as your chat
+   partner. Without the key messages are sent as plaintext and are neither
+   queued offline nor pushed.
+4. Tap the bell (or **Enable notifications** in Settings) and allow
+   notifications. Web Push on iOS requires iOS 16.4+ and an app installed on
+   the home screen.
+
+How it works: browsers cannot set `Authorization` headers, so the web client
+authenticates the WebSocket with subprotocol tokens (`tochat`,
+`session.<token>` or `basic.<base64url(user:pass)>`, plus `offline`). The
+server generates a VAPID key pair on first start and stores it in the database
+(`app_settings`); push subscriptions are kept in `push_devices` with provider
+`webpush` and receive the same generic “New message” alert as Android. No
+extra configuration or certificates are needed beyond the existing installer
+and nginx site.
+
 ## Delivery and storage
 
 ToChat prefers LAN, then direct Internet, then TURN, then WebSocket relay.
