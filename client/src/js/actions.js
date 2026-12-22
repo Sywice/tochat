@@ -753,6 +753,8 @@ export function closeCurrentChat() {
   void stopAllAudio();
   state.currentPeer = null;
   refreshLanDiscovery();
+  closeSidebar();
+  showChatView();
   renderSidebar();
   updateChatHeader();
   renderMessages();
