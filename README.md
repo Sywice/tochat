@@ -15,6 +15,17 @@ keep TCP 443. A domain is not required.
 curl -fsSL https://raw.githubusercontent.com/Sywice/tochat/main/scripts/install-vps.sh | ssh root@YOUR_SERVER 'bash'
 ```
 
+Already inside an SSH session on the server? Run it locally there, with no
+arguments:
+
+```sh
+# root
+curl -fsSL https://raw.githubusercontent.com/Sywice/tochat/main/scripts/install-vps.sh | bash
+
+# non-root
+curl -fsSL https://raw.githubusercontent.com/Sywice/tochat/main/scripts/install-vps.sh | sudo bash
+```
+
 If auto-detection fails, pass the IP explicitly. Email is optional; without it
 Certbot uses the no-email registration flow:
 
