@@ -17,6 +17,7 @@ base64 = "0.22"
 dashmap = "6"
 mimalloc = "0.1"
 clap = { version = "4", features = ["derive", "env"] }
+rand = "0.9"
 
 [profile.release]
 lto = true

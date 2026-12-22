@@ -19,8 +19,8 @@ use crate::db::Database;
 use crate::p2p::TurnAccess;
 use crate::protocol::{
     ClientMsg, ServerMsg, TurnEndpoint, TurnGrant, UserStatus, FILE_STREAM_HEADER,
-    OFFLINE_QUEUE_HEADER, P2P_VERSION, P2P_VERSION_HEADER, TURN_CAPABILITY_HEADER,
-    TURN_CREDENTIALS_HEADER,
+    OFFLINE_QUEUE_HEADER, P2P_VERSION, P2P_VERSION_HEADER, SESSION_HEADER,
+    TURN_CAPABILITY_HEADER, TURN_CREDENTIALS_HEADER,
 };
 use crate::state::{user_db_path, AppState, Me, WsSession};
 
@@ -84,7 +84,8 @@ fn route_source(remote: SocketAddr) -> Option<IpAddr> {
 
 struct Credentials {
     url: String,
-    authorization: HeaderValue,
+    authorization: Option<HeaderValue>,
+    session_token: Option<String>,
     turn_enabled: bool,
     tls: Arc<rustls::ClientConfig>,
 }
@@ -106,6 +107,8 @@ struct Authenticated {
     stun_server: Option<SocketAddrV4>,
     turn_endpoint: Option<TurnEndpoint>,
     turn_grant: Option<TurnGrant>,
+    session_token: Option<String>,
+    session_expires_at: Option<i64>,
 }
 
 enum ConnectError {
@@ -127,15 +130,22 @@ pub async fn connect(
     base_url: String,
     username: String,
     password: String,
+    session_token: Option<String>,
     initial_status: UserStatus,
 ) -> Result<(), String> {
-    let mut authorization: HeaderValue = format!("{username}:{password}")
-        .parse()
-        .map_err(|_| "Invalid login credentials")?;
-    authorization.set_sensitive(true);
+    let authorization = if session_token.is_some() {
+        None
+    } else {
+        let mut value: HeaderValue = format!("{username}:{password}")
+            .parse()
+            .map_err(|_| "Invalid login credentials")?;
+        value.set_sensitive(true);
+        Some(value)
+    };
     let credentials = Credentials {
         url: to_ws_url(&base_url)?,
         authorization,
+        session_token,
         turn_enabled: state.turn_credentials.is_some(),
         tls: Arc::clone(crate::tls::client_config()),
     };
@@ -226,9 +236,15 @@ async fn authenticate(credentials: &Credentials) -> Result<Authenticated, Connec
             .as_str()
             .into_client_request()
             .map_err(|error| ConnectError::Unavailable(format!("bad ws url: {error}")))?;
-        request
-            .headers_mut()
-            .insert("Authorization", credentials.authorization.clone());
+        if let Some(token) = &credentials.session_token {
+            request.headers_mut().insert(
+                SESSION_HEADER,
+                HeaderValue::from_str(token)
+                    .map_err(|_| ConnectError::Unavailable("invalid session token".into()))?,
+            );
+        } else if let Some(authorization) = &credentials.authorization {
+            request.headers_mut().insert("Authorization", authorization.clone());
+        }
         request
             .headers_mut()
             .insert(P2P_VERSION_HEADER, HeaderValue::from(P2P_VERSION));
@@ -292,6 +308,8 @@ async fn authenticate(credentials: &Credentials) -> Result<Authenticated, Connec
                         stun_server,
                         turn_endpoint,
                         turn_credentials,
+                        session_token,
+                        session_expires_at,
                     }) = serde_json::from_str(&payload)
                     else {
                         return Err(ConnectError::Unavailable(
@@ -310,6 +328,8 @@ async fn authenticate(credentials: &Credentials) -> Result<Authenticated, Connec
                         stun_server,
                         turn_endpoint,
                         turn_grant,
+                        session_token,
+                        session_expires_at,
                     });
                 }
                 Message::Ping(data) => {
@@ -419,6 +439,8 @@ fn install_socket(
             "username": login.username,
             "last_seen": connection.last_seen,
             "p2p_version": p2p_version,
+            "session_token": connection.session_token,
+            "session_expires_at": connection.session_expires_at,
         }),
     );
 
@@ -651,7 +673,8 @@ mod tests {
         let url = to_ws_url(&format!("https://localhost:{port}")).unwrap();
         let mut credentials = Credentials {
             url: url.clone(),
-            authorization: HeaderValue::from_static("test:test"),
+            authorization: Some(HeaderValue::from_static("test:test")),
+            session_token: None,
             turn_enabled: false,
             tls: Arc::clone(crate::tls::client_config()),
         };
@@ -716,7 +739,8 @@ mod tests {
         drop(reservation);
         let credentials = Credentials {
             url: format!("ws://{address}/login"),
-            authorization: HeaderValue::from_static("test:test"),
+            authorization: Some(HeaderValue::from_static("test:test")),
+            session_token: None,
             turn_enabled: false,
             tls: Arc::clone(crate::tls::client_config()),
         };
@@ -765,7 +789,8 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let credentials = Credentials {
             url: format!("ws://{}/login", listener.local_addr().unwrap()),
-            authorization: HeaderValue::from_static("test:test"),
+            authorization: Some(HeaderValue::from_static("test:test")),
+            session_token: None,
             turn_enabled: false,
             tls: Arc::clone(crate::tls::client_config()),
         };
@@ -813,7 +838,8 @@ mod tests {
         let address = listener.local_addr().unwrap();
         let credentials = Credentials {
             url: format!("ws://{address}/login"),
-            authorization: HeaderValue::from_static("test:test"),
+            authorization: Some(HeaderValue::from_static("test:test")),
+            session_token: None,
             turn_enabled: false,
             tls: Arc::clone(crate::tls::client_config()),
         };
@@ -863,7 +889,8 @@ mod tests {
     async fn explicit_logout_cancels_the_reconnect_delay() {
         let credentials = Credentials {
             url: "ws://127.0.0.1:1/login".into(),
-            authorization: HeaderValue::from_static("test:test"),
+            authorization: Some(HeaderValue::from_static("test:test")),
+            session_token: None,
             turn_enabled: false,
             tls: Arc::clone(crate::tls::client_config()),
         };

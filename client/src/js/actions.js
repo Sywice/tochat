@@ -74,17 +74,55 @@ export async function register() {
   }
 }
 
-export async function login() {
+const SESSION_KEY = "tochat.session";
+const REMEMBER_PENDING_KEY = "tochat.rememberPending";
+
+function readSavedSession() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    if (!saved || !saved.token || !saved.baseUrl || !saved.username) return null;
+    if (!saved.expiresAt || Number(saved.expiresAt) <= Date.now()) {
+      localStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+    return saved;
+  } catch (_) {
+    localStorage.removeItem(SESSION_KEY);
+    return null;
+  }
+}
+
+export async function trySavedLogin() {
+  const saved = readSavedSession();
+  if (!saved) return false;
+  document.getElementById("base-url").value = saved.baseUrl;
+  document.getElementById("user").value = saved.username;
+  document.getElementById("pass").value = "";
+  const remember = document.getElementById("remember-me");
+  if (remember) remember.checked = true;
+  await login(true);
+  return true;
+}
+
+export async function login(automatic = false) {
   const baseUrl = document.getElementById("base-url").value.trim();
   const username = document.getElementById("user").value.trim();
   const password = document.getElementById("pass").value;
-  if (!baseUrl || !username || !password)
-    return toast("Please fill in all fields.");
+  const saved = readSavedSession();
+  const usingToken =
+    !!saved && saved.baseUrl === baseUrl && saved.username === username && !password;
+  if (!baseUrl || !username || (!password && !usingToken)) {
+    if (!automatic) toast("Please fill in all fields.");
+    return;
+  }
+  const remember = !!document.getElementById("remember-me")?.checked;
+  localStorage.setItem(REMEMBER_PENDING_KEY, remember ? "1" : "0");
   try {
     await invoke("connect", {
       baseUrl,
       username,
       password,
+      sessionToken: usingToken ? saved.token : null,
       status: state.myStatus,
     });
     try {
@@ -94,6 +132,8 @@ export async function login() {
       }
     } catch (_) {}
   } catch (e) {
+    if (usingToken) localStorage.removeItem(SESSION_KEY);
+    if (automatic) return;
     toast("Login error: " + e);
   }
 }
@@ -102,6 +142,7 @@ export async function logout() {
   try {
     await invoke("disconnect");
   } catch (_) {}
+  localStorage.removeItem(SESSION_KEY);
   resetToLogin();
 }
 

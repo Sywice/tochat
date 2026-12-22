@@ -172,6 +172,23 @@ export async function setupEvents() {
     state.directPeers.clear();
     applyMyProfile();
 
+    const sessionToken = e.payload.session_token;
+    const sessionExpiresAt = e.payload.session_expires_at;
+    if (sessionToken && sessionExpiresAt) {
+      const remember = localStorage.getItem("tochat.rememberPending") === "1";
+      if (remember) {
+        localStorage.setItem("tochat.session", JSON.stringify({
+          baseUrl: document.getElementById("base-url").value.trim(),
+          username: e.payload.username,
+          token: sessionToken,
+          expiresAt: sessionExpiresAt,
+        }));
+      } else {
+        localStorage.removeItem("tochat.session");
+      }
+    }
+    localStorage.removeItem("tochat.rememberPending");
+
     try {
       const ok = await invoke("check_notifications_enabled");
       state.notificationsEnabled = !!ok;

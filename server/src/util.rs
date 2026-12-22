@@ -24,3 +24,8 @@ pub fn now_ms() -> i64 {
         .unwrap()
         .as_millis() as i64
 }
+
+/// Hash a random session token before storing it in SQLite.
+pub fn hash_token(token: &str) -> String {
+    hash_password(token)
+}

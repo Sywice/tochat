@@ -1,11 +1,11 @@
 use crate::protocol::{
     ClientMsg, HistoryResponseMsg, MessageKind, P2pSignal, PeerInfo, ServerMsg, FILE_STREAM_HEADER,
     MAX_STREAM_MESSAGE_BYTES, OFFLINE_QUEUE_HEADER, P2P_VERSION, P2P_VERSION_HEADER,
-    TURN_CAPABILITY_HEADER,
+    SESSION_HEADER, TURN_CAPABILITY_HEADER,
 };
 use crate::state::{AppState, OnlineSession};
 use crate::turn::{self, TurnIssuer};
-use crate::util::{hash_password, now_ms};
+use crate::util::{hash_password, hash_token, now_ms};
 use axum::{
     extract::{
         ws::{Message, WebSocket, WebSocketUpgrade},
@@ -15,8 +15,12 @@ use axum::{
     response::IntoResponse,
     Json,
 };
-use base64::{engine::general_purpose::STANDARD, Engine as _};
+use base64::{
+    engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
+    Engine as _,
+};
 use futures_util::{sink::SinkExt, stream::StreamExt};
+use rand::RngCore;
 use serde::Deserialize;
 use serde_json::{json, value::RawValue};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -35,6 +39,7 @@ static SESSION_COUNTER: AtomicU64 = AtomicU64::new(1);
 const MAX_WS_MESSAGE_BYTES: usize = 128 * 1024 * 1024;
 const MAX_P2P_SIGNAL_BYTES: usize = 1024;
 const MAX_OFFLINE_PAYLOAD_BYTES: usize = 64 * 1024;
+const SESSION_TTL_MS: i64 = 6 * 60 * 60 * 1000;
 
 /// Cheap type peek so `history_response` frames can be routed to the raw
 /// parser without deserializing the (potentially huge) message bodies via
@@ -56,26 +61,55 @@ pub async fn ws_handler(
     headers: HeaderMap,
     State(state): State<AppState>,
 ) -> impl IntoResponse {
-    let Some(auth) = headers.get("Authorization").and_then(|v| v.to_str().ok()) else {
-        return reject("missing Authorization header");
-    };
-    let Some((username, password)) = auth.split_once(':') else {
-        return reject("invalid Authorization header");
-    };
-    let Some((user_id, hash, last_seen)) = state.db.get_user(username).await else {
-        if state.db.pending_registration(username).await {
-            return reject_with(
-                StatusCode::FORBIDDEN,
-                "pending_approval",
-                "account is waiting for administrator approval",
-            );
+    let session_grant = if let Some(token) = headers
+        .get(SESSION_HEADER)
+        .and_then(|value| value.to_str().ok())
+        .filter(|value| !value.is_empty())
+    {
+        let Some(user_id) = state.db.session_user(&hash_token(token), now_ms()).await else {
+            return reject("invalid or expired session");
+        };
+        let Some((username, _, last_seen)) = state.db.get_user_by_id(user_id).await else {
+            return reject("invalid session user");
+        };
+        (user_id, username, last_seen, None)
+    } else {
+        let Some(auth) = headers.get("Authorization").and_then(|v| v.to_str().ok()) else {
+            return reject("missing Authorization or session header");
+        };
+        let Some((username, password)) = auth.split_once(':') else {
+            return reject("invalid Authorization header");
+        };
+        let Some((user_id, hash, last_seen)) = state.db.get_user(username).await else {
+            if state.db.pending_registration(username).await {
+                return reject_with(
+                    StatusCode::FORBIDDEN,
+                    "pending_approval",
+                    "account is waiting for administrator approval",
+                );
+            }
+            return reject("invalid credentials");
+        };
+        if hash != hash_password(password) {
+            return reject("invalid credentials");
         }
-        return reject("invalid credentials");
+        let mut token_bytes = [0u8; 32];
+        rand::rng().fill_bytes(&mut token_bytes);
+        let token = URL_SAFE_NO_PAD.encode(token_bytes);
+        let expires_at = now_ms() + SESSION_TTL_MS;
+        let grant = if state
+            .db
+            .create_session(user_id, &hash_token(&token), now_ms(), expires_at)
+            .await
+            .is_ok()
+        {
+            Some((token, expires_at))
+        } else {
+            None
+        };
+        (user_id, username.to_string(), last_seen, grant)
     };
-    if hash != hash_password(password) {
-        return reject("invalid credentials");
-    }
-    let username = username.to_string();
+    let (user_id, username, last_seen, session_grant) = session_grant;
     let p2p_version = headers
         .get(P2P_VERSION_HEADER)
         .and_then(|value| value.to_str().ok())
@@ -114,6 +148,7 @@ pub async fn ws_handler(
                 turn,
                 stream_ready,
                 offline_queue,
+                session_grant,
             )
         })
 }
@@ -146,6 +181,7 @@ async fn handle_socket(
     turn: TurnNegotiation,
     stream_ready: bool,
     offline_queue: bool,
+    session_grant: Option<(String, i64)>,
 ) {
     let (mut sender, mut receiver) = socket.split();
     let (tx, mut rx) = mpsc::unbounded_channel::<ServerMsg>();
@@ -167,6 +203,8 @@ async fn handle_socket(
         stun_server: p2p_version.and(state.stun_server),
         turn_endpoint: state.turn_endpoint.filter(|_| turn.ready),
         turn_credentials: turn.issuer.as_ref().map(|issuer| issuer.issue(user_id)),
+        session_token: session_grant.as_ref().map(|(token, _)| token.clone()),
+        session_expires_at: session_grant.as_ref().map(|(_, expires_at)| *expires_at),
     });
     let _was_empty = state.add_session(
         user_id,
