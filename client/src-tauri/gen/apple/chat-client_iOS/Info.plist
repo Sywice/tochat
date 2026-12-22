@@ -44,6 +44,8 @@
 	<string>ToChat uses the local network to find contacts and transfer files directly.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>ToChat needs access to the photo you choose to send.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>ToChat uses the camera to scan a contact's encryption QR code.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
